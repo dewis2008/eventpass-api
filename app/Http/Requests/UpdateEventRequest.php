@@ -12,7 +12,7 @@ class UpdateEventRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -23,7 +23,10 @@ class UpdateEventRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'title' => 'string|min:3|max:120',
+            'description' => 'string|nullable',
+            'starts_at' => 'date|after:now',
+            'capacity' => 'integer|min:1',
         ];
     }
 }
