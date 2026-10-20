@@ -12,7 +12,7 @@ class StoreEventRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -23,7 +23,10 @@ class StoreEventRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'title' => 'required|string|min:3|max:120',
+            'description' => 'string|nullable',
+            'starts_at' => 'required|date|after:now',
+            'capacity' => 'required|integer|min:1',
         ];
     }
 }
