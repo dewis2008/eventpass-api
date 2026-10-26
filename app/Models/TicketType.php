@@ -23,4 +23,9 @@ class TicketType extends Model
         return $this->belongsTo(Event::class);
     }
 
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+
 }

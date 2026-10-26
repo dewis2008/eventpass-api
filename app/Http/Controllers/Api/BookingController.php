@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\TicketType;
+use Illuminate\Http\JsonResponse;
+use App\Http\Requests\StoreBookingRequest;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\DB;
+
+class BookingController extends Controller
+{
+    public function store(StoreBookingRequest $request, TicketType $ticketType): JsonResponse
+    {
+        $data = $request->validated();
+
+        return DB::transaction(function () use ($data, $ticketType) {
+        $lockedTicketType = TicketType::query()->lockForUpdate()->findOrFail($ticketType->id);
+            $reserved = $lockedTicketType->bookings()->where('status', 'confirmed')->sum('quantity');
+            $available = $lockedTicketType->quantity - $reserved;
+
+            if ($data['quantity'] > $available) {
+                throw ValidationException::withMessages([
+                    'quantity' => ['Not enough tickets available.'],
+                ]);
+            }
+
+            $bookingData = [
+                ...$data,
+                'unit_price_cents' => $lockedTicketType->price_cents,
+            ];
+
+            $booking = $lockedTicketType->bookings()->create($bookingData);
+
+            return response()->json(['booking' => $booking], 201);
+
+        }
+        );
+
+
+
+
+
+
+
+
+
+    }
+
+}
