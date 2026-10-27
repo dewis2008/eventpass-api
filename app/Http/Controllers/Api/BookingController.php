@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
 use App\Models\TicketType;
 use Illuminate\Http\JsonResponse;
 use App\Http\Requests\StoreBookingRequest;
@@ -37,15 +38,23 @@ class BookingController extends Controller
 
         }
         );
+    }
 
+    public function cancel(Booking $booking): JsonResponse
+    {
 
+        return DB::transaction(function () use ($booking) {
+            TicketType::query()->lockForUpdate()->findOrFail($booking->ticket_type_id);
+            $lockedBooking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
 
+            if ($lockedBooking->status !== 'confirmed') {
+                abort(409, 'Booking is already cancelled.');
+            }
 
-
-
-
-
-
+            $lockedBooking->status = 'cancelled';
+            $lockedBooking->save();
+            return response()->json(['booking' => $lockedBooking], 200);
+        });
     }
 
 }
