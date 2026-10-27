@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\TicketTypeController;
 use App\Http\Controllers\Api\BookingController;
@@ -10,6 +11,10 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
+Route::middleware('auth:sanctum')->get('/me', function (Request $request) {
+    return response()->json(['user' => $request->user()]);
+});
+
 Route::apiResource('events', EventController::class);
 
 Route::post('events/{event}/ticket-types', [TicketTypeController::class, 'store']);
@@ -17,3 +22,6 @@ Route::post('events/{event}/ticket-types', [TicketTypeController::class, 'store'
 Route::post('ticket-types/{ticketType}/bookings', [BookingController::class, 'store']);
 
 Route::patch('bookings/{booking}/cancel', [BookingController::class, 'cancel']);
+
+Route::post('register', [AuthController::class, 'register']);
+Route::post('login', [AuthController::class, 'login']);
