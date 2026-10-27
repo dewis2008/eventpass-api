@@ -15,3 +15,5 @@ Route::apiResource('events', EventController::class);
 Route::post('events/{event}/ticket-types', [TicketTypeController::class, 'store']);
 
 Route::post('ticket-types/{ticketType}/bookings', [BookingController::class, 'store']);
+
+Route::patch('bookings/{booking}/cancel', [BookingController::class, 'cancel']);
