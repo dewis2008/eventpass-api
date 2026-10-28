@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Booking extends Model
 {
-    /** @use HasFactory<\Database\Factories\BookingFactory> */
+    /** @use HasFactory<BookingFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -18,8 +19,12 @@ class Booking extends Model
     ];
 
     public function ticketType(): BelongsTo
-{
-    return $this->belongsTo(TicketType::class);
-}
+    {
+        return $this->belongsTo(TicketType::class);
+    }
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 }

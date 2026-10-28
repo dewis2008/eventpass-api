@@ -1,9 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\TicketTypeController;
-use App\Http\Controllers\Api\BookingController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -19,9 +19,9 @@ Route::apiResource('events', EventController::class);
 
 Route::post('events/{event}/ticket-types', [TicketTypeController::class, 'store']);
 
-Route::post('ticket-types/{ticketType}/bookings', [BookingController::class, 'store']);
+Route::post('ticket-types/{ticketType}/bookings', [BookingController::class, 'store'])->middleware('auth:sanctum');
 
-Route::patch('bookings/{booking}/cancel', [BookingController::class, 'cancel']);
+Route::patch('bookings/{booking}/cancel', [BookingController::class, 'cancel'])->middleware('auth:sanctum');
 
 Route::post('register', [AuthController::class, 'register']);
 Route::post('login', [AuthController::class, 'login']);
