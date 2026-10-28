@@ -1,0 +1,136 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\Booking;
+use App\Models\Event;
+use App\Models\TicketType;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class BookingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * A basic feature test example.
+     */
+    public function test_example(): void
+    {
+        $response = $this->get('/');
+
+        $response->assertStatus(200);
+    }
+
+    public function test_user_cannot_book_more_tickets_than_available(): void
+    {
+        $user = User::factory()->create();
+        $event = Event::factory()->create();
+        $ticketType = TicketType::factory()->create(
+            [
+                'event_id' => $event->id,
+                'quantity' => 100,
+            ]
+        );
+        Booking::factory()->create([
+            'user_id' => $user->id,
+            'ticket_type_id' => $ticketType->id,
+            'quantity' => 98,
+            'status' => 'confirmed',
+        ]);
+        Sanctum::actingAs($user);
+
+        $response = $this->postJson("/api/ticket-types/{$ticketType->id}/bookings", [
+            'customer_email' => $user->email,
+            'quantity' => 3,
+        ]);
+
+        $response->assertStatus(422);
+        $this->assertDatabaseCount('bookings', 1);
+    }
+
+    public function test_user_can_book_when_tickets_are_available(): void
+    {
+        $user = User::factory()->create();
+        $event = Event::factory()->create();
+        $ticketType = TicketType::factory()->create([
+            'event_id' => $event->id,
+            'quantity' => 100,
+            'price_cents' => 8000,
+        ]);
+        Booking::factory()->create([
+            'user_id' => $user->id,
+            'ticket_type_id' => $ticketType->id,
+            'quantity' => 98,
+            'status' => 'confirmed',
+        ]);
+        Sanctum::actingAs($user);
+
+        $response = $this->postJson("/api/ticket-types/{$ticketType->id}/bookings", [
+            'customer_email' => $user->email,
+            'quantity' => 2,
+        ]);
+
+        $response->assertCreated();
+        $this->assertDatabaseCount('bookings', 2);
+        $this->assertDatabaseHas('bookings', [
+            'user_id' => $user->id,
+            'ticket_type_id' => $ticketType->id,
+            'customer_email' => $user->email,
+            'quantity' => 2,
+            'unit_price_cents' => 8000,
+            'status' => 'confirmed',
+        ]);
+        $response->assertJsonPath('booking.user_id', $user->id)
+            ->assertJsonPath('booking.ticket_type_id', $ticketType->id)
+            ->assertJsonPath('booking.customer_email', $user->email)
+            ->assertJsonPath('booking.quantity', 2)
+            ->assertJsonPath('booking.unit_price_cents', 8000)
+            ->assertJsonPath('booking.status', 'confirmed');
+    }
+
+    public function test_cancelled_booking_releases_tickets(): void
+    {
+        $user = User::factory()->create();
+        $event = Event::factory()->create();
+        $ticketType = TicketType::factory()->create([
+            'event_id' => $event->id,
+            'quantity' => 100,
+        ]);
+        Sanctum::actingAs($user);
+
+        $firstBooking = $this->postJson("/api/ticket-types/{$ticketType->id}/bookings", [
+            'customer_email' => $user->email,
+            'quantity' => 100,
+        ]);
+        $firstBooking->assertCreated()
+            ->assertJsonPath('booking.quantity', 100)
+            ->assertJsonPath('booking.status', 'confirmed');
+        $bookingId = $firstBooking->json('booking.id');
+
+        $this->patchJson("/api/bookings/{$bookingId}/cancel")
+            ->assertOk()
+            ->assertJsonPath('booking.status', 'cancelled');
+
+        $this->postJson("/api/ticket-types/{$ticketType->id}/bookings", [
+            'customer_email' => $user->email,
+            'quantity' => 100,
+        ])->assertCreated()
+            ->assertJsonPath('booking.quantity', 100)
+            ->assertJsonPath('booking.status', 'confirmed');
+
+        $this->assertDatabaseCount('bookings', 2);
+        $this->assertDatabaseHas('bookings', [
+            'id' => $bookingId,
+            'status' => 'cancelled',
+            'quantity' => 100,
+        ]);
+        $this->assertDatabaseHas('bookings', [
+            'ticket_type_id' => $ticketType->id,
+            'status' => 'confirmed',
+            'quantity' => 100,
+        ]);
+    }
+}
