@@ -6,24 +6,33 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreTicketTypeRequest;
 use App\Models\Event;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
-
 
 class TicketTypeController extends Controller
 {
     public function store(StoreTicketTypeRequest $request, Event $event): JsonResponse
     {
+        Gate::authorize('manageTickets', $event);
         $data = $request->validated();
-        $allocated = $event->ticketTypes()->sum('quantity');
 
-        if ($allocated + $data['quantity'] > $event->capacity) {
-            throw ValidationException::withMessages([
-                'quantity' => ['Ticket quantity exceeds event capacity.'],
-            ]);
-        }
+        return DB::transaction(function () use ($data, $event) {
 
-        $ticketType = $event->ticketTypes()->create($data);
-        return response()->json(['ticketType' => $ticketType])->setStatusCode(201);
+            $lockedEvent = Event::query()->lockForUpdate()->findOrFail($event->id);
+
+            $allocated = $lockedEvent->ticketTypes()->sum('quantity');
+
+            if ($allocated + $data['quantity'] > $lockedEvent->capacity) {
+                throw ValidationException::withMessages([
+                    'quantity' => ['Ticket quantity exceeds event capacity.'],
+                ]);
+            }
+
+            $ticketType = $lockedEvent->ticketTypes()->create($data);
+            return response()->json(['ticketType' => $ticketType])->setStatusCode(201);
+        });
+
 
     }
 }
