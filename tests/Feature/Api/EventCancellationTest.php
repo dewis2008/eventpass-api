@@ -3,7 +3,9 @@
 namespace Tests\Feature\Api;
 
 use App\Enums\EventStatus;
+use App\Models\Booking;
 use App\Models\Event;
+use App\Models\TicketType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -75,6 +77,112 @@ class EventCancellationTest extends TestCase
         $response->assertUnauthorized();
         $this->assertDatabaseHas('events', [
             'id' => $event->id,
+            'status' => EventStatus::Published->value,
+        ]);
+    }
+
+    public function test_cancelling_event_cancels_all_confirmed_bookings(): void
+    {
+        $owner = User::factory()->create();
+        $event = Event::factory()->create([
+            'user_id' => $owner->id,
+            'status' => EventStatus::Published,
+        ]);
+        $ticketType = TicketType::factory()->create([
+            'event_id' => $event->id,
+        ]);
+        $firstBooking = Booking::factory()->create([
+            'ticket_type_id' => $ticketType->id,
+            'status' => 'confirmed',
+        ]);
+        $secondBooking = Booking::factory()->create([
+            'ticket_type_id' => $ticketType->id,
+            'status' => 'confirmed',
+        ]);
+        Sanctum::actingAs($owner);
+        $response = $this->patchJson("api/events/{$event->id}/cancel");
+        $response->assertOk();
+        $this->assertDatabaseHas('bookings', [
+            'id' => $firstBooking->id,
+            'status' => 'cancelled',
+        ]);
+        $this->assertDatabaseHas('bookings', [
+            'id' => $secondBooking->id,
+            'status' => 'cancelled',
+        ]);
+        $this->assertDatabaseHas('events', [
+            'id' => $event->id,
+            'status' => EventStatus::Cancelled->value,
+        ]);
+    }
+
+    public function test_cancelling_event_only_affects_its_confirmed_bookings(): void
+    {
+        $owner = User::factory()->create();
+        $firstEvent = Event::factory()->create([
+            'user_id' => $owner->id,
+            'status' => EventStatus::Published,
+        ]);
+        $firstTicketType = TicketType::factory()->create([
+            'event_id' => $firstEvent->id,
+            'name' => 'VIP',
+        ]);
+        $secondTicketType = TicketType::factory()->create([
+            'event_id' => $firstEvent->id,
+            'name' => 'Standard',
+        ]);
+        $secondEvent = Event::factory()->create([
+            'user_id' => $owner->id,
+            'status' => EventStatus::Published,
+        ]);
+        $thirdTicketType = TicketType::factory()->create([
+            'event_id' => $secondEvent->id,
+            'name' => 'Standard',
+        ]);
+        $firstBooking = Booking::factory()->create([
+            'ticket_type_id' => $firstTicketType->id,
+            'status' => 'confirmed',
+        ]);
+        $secondBooking = Booking::factory()->create([
+            'ticket_type_id' => $firstTicketType->id,
+            'status' => 'cancelled',
+            'updated_at' => '2020-01-01 00:00:00',
+        ]);
+        $thirdBooking = Booking::factory()->create([
+            'ticket_type_id' => $secondTicketType->id,
+            'status' => 'confirmed',
+        ]);
+        $fourthBooking = Booking::factory()->create([
+            'ticket_type_id' => $thirdTicketType->id,
+            'status' => 'confirmed',
+        ]);
+
+        Sanctum::actingAs($owner);
+        $this->patchJson("api/events/{$firstEvent->id}/cancel")->assertOk();
+
+        $this->assertDatabaseHas('events', [
+            'id' => $firstEvent->id,
+            'status' => EventStatus::Cancelled->value,
+        ]);
+        $this->assertDatabaseHas('bookings', [
+            'id' => $firstBooking->id,
+            'status' => 'cancelled',
+        ]);
+        $this->assertDatabaseHas('bookings', [
+            'id' => $secondBooking->id,
+            'status' => 'cancelled',
+            'updated_at' => '2020-01-01 00:00:00',
+        ]);
+        $this->assertDatabaseHas('bookings', [
+            'id' => $thirdBooking->id,
+            'status' => 'cancelled',
+        ]);
+        $this->assertDatabaseHas('bookings', [
+            'id' => $fourthBooking->id,
+            'status' => 'confirmed',
+        ]);
+        $this->assertDatabaseHas('events', [
+            'id' => $secondEvent->id,
             'status' => EventStatus::Published->value,
         ]);
     }

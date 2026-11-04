@@ -6,6 +6,7 @@ use App\Enums\EventStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreEventRequest;
 use App\Http\Requests\UpdateEventRequest;
+use App\Models\Booking;
 use App\Models\Event;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -90,6 +91,10 @@ class EventController extends Controller
 
             $lockedEvent->status = EventStatus::Cancelled;
             $lockedEvent->save();
+
+            Booking::query()->whereHas('ticketType', function ($query) use ($lockedEvent) {
+                $query->where('event_id', $lockedEvent->id);
+            })->where('status', 'confirmed')->update(['status' => 'cancelled']);
 
             return response()->json(['event' => $lockedEvent])->setStatusCode(200);
         });
