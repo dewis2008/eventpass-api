@@ -88,7 +88,7 @@ class BookingCancellationConcurrencyTest extends TestCase
             $this->assertTrue($process->isSuccessful(), $process->getErrorOutput());
             $this->assertSame('200', $process->getOutput());
             $this->assertDatabaseHas('events', ['id' => $event->id, 'status' => EventStatus::Cancelled->value]);
-            $this->assertDatabaseHas('bookings', ['ticket_type_id' => $ticketType->id, 'quantity' => 2, 'status' => 'confirmed']);
+            $this->assertDatabaseHas('bookings', ['ticket_type_id' => $ticketType->id, 'quantity' => 2, 'status' => 'cancelled']);
         } finally {
             $process->stop();
             if (file_exists($marker)) {
