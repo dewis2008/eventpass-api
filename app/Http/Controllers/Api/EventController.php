@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\EventStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreEventRequest;
 use App\Http\Requests\UpdateEventRequest;
 use App\Models\Event;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class EventController extends Controller
@@ -57,5 +59,40 @@ class EventController extends Controller
         Gate::authorize('delete', $event);
         $event->delete();
         return response()->json(['event' => $event])->setStatusCode(200);
+    }
+
+    public function publish(Event $event): JsonResponse
+    {
+        Gate::authorize('update', $event);
+
+        return DB::transaction(function () use ($event) {
+            $lockedEvent = Event::query()->lockForUpdate()->findOrFail($event->id);
+
+            if ($lockedEvent->status !== EventStatus::Draft) {
+                abort(409, 'Event cannot be published.');
+            }
+
+            $lockedEvent->status = EventStatus::Published;
+            $lockedEvent->save();
+
+            return response()->json(['event' => $lockedEvent])->setStatusCode(200);
+        }, 3);
+    }
+
+    public function cancel(Event $event): JsonResponse
+    {
+        Gate::authorize('update', $event);
+        return DB::transaction(function () use ($event) {
+            $lockedEvent = Event::query()->lockForUpdate()->findOrFail($event->id);
+            if($lockedEvent->status === EventStatus::Cancelled) {
+                abort(409, 'Event already canceled.');
+            }
+
+            $lockedEvent->status = EventStatus::Cancelled;
+            $lockedEvent->save();
+
+            return response()->json(['event' => $lockedEvent])->setStatusCode(200);
+        });
+
     }
 }

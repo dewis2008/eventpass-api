@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\EventStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreBookingRequest;
 use App\Models\Booking;
@@ -10,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use App\Models\Event;
 
 class BookingController extends Controller
 {
@@ -18,7 +20,14 @@ class BookingController extends Controller
         $data = $request->validated();
 
         return DB::transaction(function () use ($request, $data, $ticketType) {
+            $lockedEvent = Event::query()->lockForUpdate()->findOrFail($ticketType->event_id);
             $lockedTicketType = TicketType::query()->lockForUpdate()->findOrFail($ticketType->id);
+
+            if($lockedEvent->status !== EventStatus::Published) {
+                abort(409, 'Event is not available for booking.');
+            }
+
+
             $reserved = $lockedTicketType->bookings()->where('status', 'confirmed')->sum('quantity');
             $available = $lockedTicketType->quantity - $reserved;
 
@@ -40,15 +49,20 @@ class BookingController extends Controller
 
             return response()->json(['booking' => $booking], 201);
 
-        }
-        );
+        }, 3);
     }
 
     public function cancel(Booking $booking): JsonResponse
     {
 
         return DB::transaction(function () use ($booking) {
-            TicketType::query()->lockForUpdate()->findOrFail($booking->ticket_type_id);
+
+            $ticketType = TicketType::query()->findOrFail($booking->ticket_type_id);
+
+            Event::query()->lockForUpdate()->findOrFail($ticketType->event_id);
+
+            TicketType::query()->lockForUpdate()->findOrFail($ticketType->id);
+
             $lockedBooking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
 
             Gate::authorize('cancel', $lockedBooking);
@@ -61,6 +75,6 @@ class BookingController extends Controller
             $lockedBooking->save();
 
             return response()->json(['booking' => $lockedBooking], 200);
-        });
+        }, 3);
     }
 }

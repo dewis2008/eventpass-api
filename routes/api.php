@@ -23,6 +23,8 @@ Route::post('events/{event}/ticket-types', [TicketTypeController::class, 'store'
 Route::post('ticket-types/{ticketType}/bookings', [BookingController::class, 'store'])->middleware('auth:sanctum');
 
 Route::patch('bookings/{booking}/cancel', [BookingController::class, 'cancel'])->middleware('auth:sanctum');
+Route::patch('events/{event}/publish', [EventController::class, 'publish'])->middleware('auth:sanctum');
+Route::patch('events/{event}/cancel', [EventController::class, 'cancel'])->middleware('auth:sanctum');
 
 Route::post('register', [AuthController::class, 'register']);
 Route::post('login', [AuthController::class, 'login']);

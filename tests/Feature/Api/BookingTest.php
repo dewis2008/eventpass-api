@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Enums\EventStatus;
 use App\Models\Booking;
 use App\Models\Event;
 use App\Models\TicketType;
@@ -14,20 +15,12 @@ class BookingTest extends TestCase
 {
     use RefreshDatabase;
 
-    /**
-     * A basic feature test example.
-     */
-    public function test_example(): void
-    {
-        $response = $this->get('/');
-
-        $response->assertStatus(200);
-    }
-
     public function test_user_cannot_book_more_tickets_than_available(): void
     {
         $user = User::factory()->create();
-        $event = Event::factory()->create();
+        $event = Event::factory()->create([
+            'status' => EventStatus::Published,
+        ]);
         $ticketType = TicketType::factory()->create(
             [
                 'event_id' => $event->id,
@@ -54,7 +47,9 @@ class BookingTest extends TestCase
     public function test_user_can_book_when_tickets_are_available(): void
     {
         $user = User::factory()->create();
-        $event = Event::factory()->create();
+        $event = Event::factory()->create([
+            'status' => EventStatus::Published,
+        ]);
         $ticketType = TicketType::factory()->create([
             'event_id' => $event->id,
             'quantity' => 100,
@@ -94,7 +89,9 @@ class BookingTest extends TestCase
     public function test_cancelled_booking_releases_tickets(): void
     {
         $user = User::factory()->create();
-        $event = Event::factory()->create();
+        $event = Event::factory()->create([
+            'status' => EventStatus::Published,
+        ]);
         $ticketType = TicketType::factory()->create([
             'event_id' => $event->id,
             'quantity' => 100,
@@ -131,6 +128,56 @@ class BookingTest extends TestCase
             'ticket_type_id' => $ticketType->id,
             'status' => 'confirmed',
             'quantity' => 100,
+        ]);
+    }
+
+    public function test_user_cannot_book_tickets_for_draft_event(): void
+    {
+        $user = User::factory()->create();
+
+        $event = Event::factory()->create(
+            [
+                'user_id' => $user->id,
+                'status' => EventStatus::Draft,
+            ]
+        );
+
+        $ticketType = TicketType::factory()->create([
+            'event_id' => $event->id,
+            'quantity' => 100,
+        ]);
+
+        Sanctum::actingAs($user);
+        $response = $this->postJson("/api/ticket-types/{$ticketType->id}/bookings", [
+            'customer_email' => $user->email,
+            'quantity' => 2,
+        ]);
+        $response->assertConflict();
+
+        $this->assertDatabaseCount('bookings', 0);
+    }
+
+    public function test_user_cannot_book_tickets_for_cancelled_event(): void
+    {
+        $user = User::factory()->create();
+        $event = Event::factory()->create([
+            'user_id' => $user->id,
+            'status' => EventStatus::Cancelled,
+        ]);
+        $ticketType = TicketType::factory()->create([
+            'event_id' => $event->id,
+            'quantity' => 100,
+        ]);
+        Sanctum::actingAs($user);
+        $response = $this->postJson("/api/ticket-types/{$ticketType->id}/bookings", [
+            'customer_email' => $user->email,
+            'quantity' => 2,
+        ]);
+        $response->assertConflict();
+        $this->assertDatabaseCount('bookings', 0);
+        $this->assertDatabaseHas('events', [
+            'id' => $event->id,
+            'status' => EventStatus::Cancelled->value,
         ]);
     }
 }
