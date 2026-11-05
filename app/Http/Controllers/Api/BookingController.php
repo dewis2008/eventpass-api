@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreBookingRequest;
 use App\Models\Booking;
 use App\Models\TicketType;
+use App\Services\BookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -15,41 +16,17 @@ use App\Models\Event;
 
 class BookingController extends Controller
 {
-    public function store(StoreBookingRequest $request, TicketType $ticketType): JsonResponse
+    public function store(StoreBookingRequest $request, BookingService $bookingService, TicketType $ticketType): JsonResponse
     {
         $data = $request->validated();
 
-        return DB::transaction(function () use ($request, $data, $ticketType) {
-            $lockedEvent = Event::query()->lockForUpdate()->findOrFail($ticketType->event_id);
-            $lockedTicketType = TicketType::query()->lockForUpdate()->findOrFail($ticketType->id);
+        $booking = $bookingService->create(
+            $ticketType,
+            $request->user(),
+            $data
+        );
 
-            if($lockedEvent->status !== EventStatus::Published) {
-                abort(409, 'Event is not available for booking.');
-            }
-
-
-            $reserved = $lockedTicketType->bookings()->where('status', 'confirmed')->sum('quantity');
-            $available = $lockedTicketType->quantity - $reserved;
-
-            if ($data['quantity'] > $available) {
-                throw ValidationException::withMessages([
-                    'quantity' => ['Not enough tickets available.'],
-                ]);
-            }
-
-            $bookingData = [
-                ...$data,
-                'unit_price_cents' => $lockedTicketType->price_cents,
-            ];
-
-            $booking = $lockedTicketType->bookings()->create($bookingData);
-            $booking->status = 'confirmed';
-            $booking->user()->associate($request->user());
-            $booking->save();
-
-            return response()->json(['booking' => $booking], 201);
-
-        }, 3);
+        return response()->json(['booking' => $booking], 201);
     }
 
     public function cancel(Booking $booking): JsonResponse
