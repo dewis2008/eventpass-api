@@ -4,6 +4,8 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use App\Exceptions\EventAlreadyCancelledException;
+use App\Exceptions\EventNotAvailableForBookingException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,6 +18,21 @@ return Application::configure(basePath: dirname(__DIR__))
         //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+
+        $exceptions->render(function (EventAlreadyCancelledException $e)
+        {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 409);
+        });
+
+        $exceptions->render(function (EventNotAvailableForBookingException $e)
+        {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 409);
+        });
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

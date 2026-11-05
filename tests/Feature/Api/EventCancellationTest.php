@@ -43,7 +43,10 @@ class EventCancellationTest extends TestCase
         $firstResponse = $this->patchJson("api/events/{$event->id}/cancel");
         $firstResponse->assertOk();
         $secondResponse = $this->patchJson("api/events/{$event->id}/cancel");
-        $secondResponse->assertConflict();
+        $secondResponse->assertConflict()->assertJsonPath(
+            'message',
+            'Event already cancelled.'
+        );
         $this->assertDatabaseHas('events', [
             'id' => $event->id,
             'status' => EventStatus::Cancelled->value,

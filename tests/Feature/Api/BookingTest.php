@@ -152,7 +152,10 @@ class BookingTest extends TestCase
             'customer_email' => $user->email,
             'quantity' => 2,
         ]);
-        $response->assertConflict();
+        $response->assertConflict()->assertJsonPath(
+            'message',
+            'Event not available for booking.'
+        );
 
         $this->assertDatabaseCount('bookings', 0);
     }
@@ -173,7 +176,10 @@ class BookingTest extends TestCase
             'customer_email' => $user->email,
             'quantity' => 2,
         ]);
-        $response->assertConflict();
+        $response->assertConflict()->assertJsonPath(
+            'message',
+            'Event not available for booking.'
+        );
         $this->assertDatabaseCount('bookings', 0);
         $this->assertDatabaseHas('events', [
             'id' => $event->id,
