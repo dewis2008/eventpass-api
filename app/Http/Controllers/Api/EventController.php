@@ -9,6 +9,7 @@ use App\Http\Requests\UpdateEventRequest;
 use App\Models\Booking;
 use App\Models\Event;
 use App\Services\EventCancellationService;
+use App\Services\EventUpdateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -45,12 +46,14 @@ class EventController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateEventRequest $request, Event $event): JsonResponse
+    public function update(UpdateEventRequest $request, Event $event, EventUpdateService $eventUpdateService): JsonResponse
     {
         Gate::authorize('update', $event);
         $data = $request->validated();
-        $event->update($data);
-        return response()->json(['event' => $event])->setStatusCode(200);
+
+        $updatedEvent = $eventUpdateService->update($event, $data);
+
+        return response()->json(['event' => $updatedEvent])->setStatusCode(200);
     }
 
     /**
