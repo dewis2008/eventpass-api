@@ -24,7 +24,8 @@ class EventCapacityConcurrencyTest extends TestCase
             $this->markTestSkipped('Concurrency tests cannot run in parallel.');
         }
 
-        if (DB::getDriverName() !== 'mysql' || DB::connection()->getDatabaseName() !== 'eventpass_test') {
+        if (DB::getDriverName() !== 'mysql' || DB::connection()
+                ->getDatabaseName() !== 'eventpass_test') {
             $this->markTestSkipped('Concurrency tests require the dedicated MySQL eventpass_test database.');
         }
 
@@ -33,20 +34,25 @@ class EventCapacityConcurrencyTest extends TestCase
 
     public function test_ticket_type_creation_completes_before_capacity_reduction(): void
     {
-        $owner = User::factory()->create();
-        $event = Event::factory()->create(['user_id' => $owner->id, 'capacity' => 100]);
-        TicketType::factory()->count(2)->create(['event_id' => $event->id, 'quantity' => 40]);
+        $owner = User::factory()
+            ->create();
+        $event = Event::factory()
+            ->create(['user_id' => $owner->id, 'capacity' => 100]);
+        TicketType::factory()
+            ->count(2)
+            ->create(['event_id' => $event->id, 'quantity' => 40]);
         Sanctum::actingAs($owner);
 
         $marker = tempnam(sys_get_temp_dir(), 'capacity-lock-');
         unlink($marker);
-        $connection = DB::connection()->getConfig();
-        $process = new Process([PHP_BINARY, base_path('tests/Fixtures/event-capacity-request.php'), (string) $owner->id, (string) $event->id, $marker], base_path(), [
+        $connection = DB::connection()
+            ->getConfig();
+        $process = new Process([PHP_BINARY, base_path('tests/Fixtures/event-capacity-request.php'), (string)$owner->id, (string)$event->id, $marker], base_path(), [
             'APP_ENV' => 'testing',
             'DB_URL' => '',
             'DB_CONNECTION' => DB::getDefaultConnection(),
             'DB_HOST' => $connection['host'],
-            'DB_PORT' => (string) $connection['port'],
+            'DB_PORT' => (string)$connection['port'],
             'DB_DATABASE' => $connection['database'],
             'DB_USERNAME' => $connection['username'],
             'DB_PASSWORD' => $connection['password'],
@@ -55,16 +61,16 @@ class EventCapacityConcurrencyTest extends TestCase
 
         try {
             DB::listen(function (QueryExecuted $query) use (&$started, $process, $marker, $event) {
-                if ($started || ! str_contains(strtolower($query->sql), 'for update')
-                    || ! preg_match('/\bfrom\s+[`"\[]?events[`"\]]?\b/i', $query->sql)
-                    || ! in_array((string) $event->id, array_map('strval', $query->bindings), true)) {
+                if ($started || !str_contains(strtolower($query->sql), 'for update')
+                    || !preg_match('/\bfrom\s+[`"\[]?events[`"\]]?\b/i', $query->sql)
+                    || !in_array((string)$event->id, array_map('strval', $query->bindings), true)) {
                     return;
                 }
 
                 $started = true;
                 $process->start();
                 $deadline = microtime(true) + 10;
-                while (! file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
+                while (!file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
                     usleep(10000);
                 }
                 $this->assertFileExists($marker, $process->getErrorOutput());
@@ -77,13 +83,15 @@ class EventCapacityConcurrencyTest extends TestCase
                 'name' => 'VIP',
                 'price_cents' => 8000,
                 'quantity' => 20,
-            ])->assertCreated();
+            ])
+                ->assertCreated();
             $this->assertTrue($started, 'Ticket creation did not acquire the event row lock.');
             $process->wait();
             $this->assertTrue($process->isSuccessful(), $process->getErrorOutput());
             $this->assertSame('422', $process->getOutput());
             $this->assertDatabaseHas('events', ['id' => $event->id, 'capacity' => 100]);
-            $this->assertSame(100, (int) $event->ticketTypes()->sum('quantity'));
+            $this->assertSame(100, (int)$event->ticketTypes()
+                ->sum('quantity'));
             $this->assertDatabaseHas('ticket_types', [
                 'event_id' => $event->id,
                 'name' => 'VIP',
@@ -100,20 +108,25 @@ class EventCapacityConcurrencyTest extends TestCase
 
     public function test_capacity_reduction_completes_before_ticket_type_creation(): void
     {
-        $owner = User::factory()->create();
-        $event = Event::factory()->create(['user_id' => $owner->id, 'capacity' => 100]);
-        TicketType::factory()->count(2)->create(['event_id' => $event->id, 'quantity' => 40]);
+        $owner = User::factory()
+            ->create();
+        $event = Event::factory()
+            ->create(['user_id' => $owner->id, 'capacity' => 100]);
+        TicketType::factory()
+            ->count(2)
+            ->create(['event_id' => $event->id, 'quantity' => 40]);
         Sanctum::actingAs($owner);
 
         $marker = tempnam(sys_get_temp_dir(), 'capacity-lock-');
         unlink($marker);
-        $connection = DB::connection()->getConfig();
-        $process = new Process([PHP_BINARY, base_path('tests/Fixtures/event-capacity-request.php'), (string) $owner->id, (string) $event->id, $marker, 'ticket-type'], base_path(), [
+        $connection = DB::connection()
+            ->getConfig();
+        $process = new Process([PHP_BINARY, base_path('tests/Fixtures/event-capacity-request.php'), (string)$owner->id, (string)$event->id, $marker, 'ticket-type'], base_path(), [
             'APP_ENV' => 'testing',
             'DB_URL' => '',
             'DB_CONNECTION' => DB::getDefaultConnection(),
             'DB_HOST' => $connection['host'],
-            'DB_PORT' => (string) $connection['port'],
+            'DB_PORT' => (string)$connection['port'],
             'DB_DATABASE' => $connection['database'],
             'DB_USERNAME' => $connection['username'],
             'DB_PASSWORD' => $connection['password'],
@@ -122,16 +135,16 @@ class EventCapacityConcurrencyTest extends TestCase
 
         try {
             DB::listen(function (QueryExecuted $query) use (&$started, $process, $marker, $event) {
-                if ($started || ! str_contains(strtolower($query->sql), 'for update')
-                    || ! preg_match('/\bfrom\s+[`"\[]?events[`"\]]?\b/i', $query->sql)
-                    || ! in_array((string) $event->id, array_map('strval', $query->bindings), true)) {
+                if ($started || !str_contains(strtolower($query->sql), 'for update')
+                    || !preg_match('/\bfrom\s+[`"\[]?events[`"\]]?\b/i', $query->sql)
+                    || !in_array((string)$event->id, array_map('strval', $query->bindings), true)) {
                     return;
                 }
 
                 $started = true;
                 $process->start();
                 $deadline = microtime(true) + 10;
-                while (! file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
+                while (!file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
                     usleep(10000);
                 }
                 $this->assertFileExists($marker, $process->getErrorOutput());
@@ -140,13 +153,15 @@ class EventCapacityConcurrencyTest extends TestCase
                 $this->assertSame('', $process->getOutput(), 'Ticket creation responded before the capacity update committed.');
             });
 
-            $this->patchJson("/api/events/{$event->id}", ['capacity' => 90])->assertOk();
+            $this->patchJson("/api/events/{$event->id}", ['capacity' => 90])
+                ->assertOk();
             $this->assertTrue($started, 'Capacity update did not acquire the event row lock.');
             $process->wait();
             $this->assertTrue($process->isSuccessful(), $process->getErrorOutput());
             $this->assertSame('422', $process->getOutput());
             $this->assertDatabaseHas('events', ['id' => $event->id, 'capacity' => 90]);
-            $this->assertSame(80, (int) $event->ticketTypes()->sum('quantity'));
+            $this->assertSame(80, (int)$event->ticketTypes()
+                ->sum('quantity'));
             $this->assertDatabaseMissing('ticket_types', ['event_id' => $event->id, 'name' => 'VIP']);
             $this->assertDatabaseCount('ticket_types', 2);
         } finally {

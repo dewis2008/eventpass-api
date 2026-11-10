@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreTicketTypeRequest;
+use App\Http\Resources\TicketTypeResource;
 use App\Models\Event;
 use App\Services\TicketTypeService;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,8 @@ class TicketTypeController extends Controller
             $data
         );
 
-        return response()->json(['ticketType' => $ticketType])->setStatusCode(201);
+        return response()
+            ->json(['ticketType' => new TicketTypeResource($ticketType)])
+            ->setStatusCode(201);
     }
 }

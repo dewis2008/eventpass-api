@@ -6,7 +6,7 @@ use App\Enums\EventStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreEventRequest;
 use App\Http\Requests\UpdateEventRequest;
-use App\Models\Booking;
+use App\Http\Resources\EventResource;
 use App\Models\Event;
 use App\Services\EventCancellationService;
 use App\Services\EventUpdateService;
@@ -21,8 +21,13 @@ class EventController extends Controller
      */
     public function index(): JsonResponse
     {
-        $getEvents = Event::all();
-        return response()->json(['events' => $getEvents])->setStatusCode(200);
+        $events = Event::query()
+            ->orderBy('id')
+            ->get();
+
+        return response()
+            ->json(['events' => EventResource::collection($events)])
+            ->setStatusCode(200);
     }
 
     /**
@@ -31,8 +36,13 @@ class EventController extends Controller
     public function store(StoreEventRequest $request): JsonResponse
     {
         $data = $request->validated();
-        $event = $request->user()->events()->create($data);
-        return response()->json(['event' => $event])->setStatusCode(201);
+        $event = $request->user()
+            ->events()
+            ->create($data);
+
+        return response()
+            ->json(['event' => $event])
+            ->setStatusCode(201);
     }
 
     /**
@@ -40,7 +50,9 @@ class EventController extends Controller
      */
     public function show(Event $event): JsonResponse
     {
-        return response()->json(['event' => $event])->setStatusCode(200);
+        return response()
+            ->json(['event' => new EventResource($event)])
+            ->setStatusCode(200);
     }
 
     /**
@@ -53,7 +65,9 @@ class EventController extends Controller
 
         $updatedEvent = $eventUpdateService->update($event, $data);
 
-        return response()->json(['event' => $updatedEvent])->setStatusCode(200);
+        return response()
+            ->json(['event' => $updatedEvent])
+            ->setStatusCode(200);
     }
 
     /**
@@ -63,7 +77,10 @@ class EventController extends Controller
     {
         Gate::authorize('delete', $event);
         $event->delete();
-        return response()->json(['event' => $event])->setStatusCode(200);
+
+        return response()
+            ->json(['event' => $event])
+            ->setStatusCode(200);
     }
 
     public function publish(Event $event): JsonResponse
@@ -71,7 +88,9 @@ class EventController extends Controller
         Gate::authorize('update', $event);
 
         return DB::transaction(function () use ($event) {
-            $lockedEvent = Event::query()->lockForUpdate()->findOrFail($event->id);
+            $lockedEvent = Event::query()
+                ->lockForUpdate()
+                ->findOrFail($event->id);
 
             if ($lockedEvent->status !== EventStatus::Draft) {
                 abort(409, 'Event cannot be published.');
@@ -80,7 +99,9 @@ class EventController extends Controller
             $lockedEvent->status = EventStatus::Published;
             $lockedEvent->save();
 
-            return response()->json(['event' => $lockedEvent])->setStatusCode(200);
+            return response()
+                ->json(['event' => $lockedEvent])
+                ->setStatusCode(200);
         }, 3);
     }
 
@@ -90,6 +111,8 @@ class EventController extends Controller
 
         $cancelledEvent = $cancellationService->cancel($event);
 
-        return response()->json(['event' => $cancelledEvent])->setStatusCode(200);
+        return response()
+            ->json(['event' => $cancelledEvent])
+            ->setStatusCode(200);
     }
 }

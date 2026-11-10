@@ -3,15 +3,13 @@
 namespace Tests\Feature\Services;
 
 use App\Enums\EventStatus;
+use App\Exceptions\EventAlreadyCancelledException;
 use App\Models\Booking;
 use App\Models\Event;
 use App\Models\TicketType;
 use App\Services\EventCancellationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
-use App\Exceptions\EventAlreadyCancelledException;
-
 
 class EventCancellationServiceTest extends TestCase
 {
@@ -19,18 +17,21 @@ class EventCancellationServiceTest extends TestCase
 
     public function test_service_cancels_event_and_its_booking(): void
     {
-        $event = Event::factory()->create([
-            'status' => EventStatus::Published,
-        ]);
+        $event = Event::factory()
+            ->create([
+                'status' => EventStatus::Published,
+            ]);
 
-        $ticketType = TicketType::factory()->create([
-            'event_id' => $event->id,
-        ]);
+        $ticketType = TicketType::factory()
+            ->create([
+                'event_id' => $event->id,
+            ]);
 
-        $booking = Booking::factory()->create([
-            'ticket_type_id' => $ticketType->id,
-            'status' => 'confirmed',
-        ]);
+        $booking = Booking::factory()
+            ->create([
+                'ticket_type_id' => $ticketType->id,
+                'status' => 'confirmed',
+            ]);
 
         $service = app(EventCancellationService::class);
         $cancelledEvent = $service->cancel($event);
@@ -44,10 +45,10 @@ class EventCancellationServiceTest extends TestCase
 
     public function test_service_rejects_already_cancelled_event(): void
     {
-        $event = Event::factory()->create(['status' => EventStatus::Cancelled]);
+        $event = Event::factory()
+            ->create(['status' => EventStatus::Cancelled]);
 
         $this->expectException(EventAlreadyCancelledException::class);
         app(EventCancellationService::class)->cancel($event);
     }
-
 }

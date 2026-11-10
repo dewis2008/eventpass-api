@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\TicketTypeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TicketType extends Model
 {
-    /** @use HasFactory<\Database\Factories\TicketTypeFactory> */
+    /** @use HasFactory<TicketTypeFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -27,5 +28,4 @@ class TicketType extends Model
     {
         return $this->hasMany(Booking::class);
     }
-
 }

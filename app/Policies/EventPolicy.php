@@ -7,7 +7,6 @@ use App\Models\User;
 
 class EventPolicy
 {
-
     public function manageTickets(User $user, Event $event): bool
     {
         return $user->id === $event->user_id;

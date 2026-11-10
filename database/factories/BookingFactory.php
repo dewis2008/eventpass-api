@@ -24,8 +24,9 @@ class BookingFactory extends Factory
             'user_id' => User::factory(),
             'unit_price_cents' => 8000,
             'status' => 'confirmed',
-            'customer_email' => $this->faker->unique()->safeEmail(),
-            'quantity' => 2
+            'customer_email' => $this->faker->unique()
+                ->safeEmail(),
+            'quantity' => 2,
         ];
     }
 }
