@@ -28,7 +28,7 @@ class EventStatusConcurrencyTest extends TestCase
     #[DataProvider('requestOrders')]
     public function test_concurrent_status_changes_end_cancelled(string $first, string $second, int $secondStatus): void
     {
-        if (!in_array(DB::getDriverName(), ['mysql', 'pgsql'], true)) {
+        if (! in_array(DB::getDriverName(), ['mysql', 'pgsql'], true)) {
             $this->markTestSkipped('A database with row-level locks is required.');
         }
 
@@ -39,19 +39,19 @@ class EventStatusConcurrencyTest extends TestCase
         Sanctum::actingAs($owner);
         $marker = tempnam(sys_get_temp_dir(), 'event-lock-');
         unlink($marker);
-        $process = new Process([PHP_BINARY, base_path('tests/Fixtures/event-status-request.php'), (string)$owner->id, (string)$event->id, $second, $marker], base_path(), ['APP_ENV' => 'testing']);
+        $process = new Process([PHP_BINARY, base_path('tests/Fixtures/event-status-request.php'), (string) $owner->id, (string) $event->id, $second, $marker], base_path(), ['APP_ENV' => 'testing']);
         $started = false;
 
         try {
             DB::listen(function (QueryExecuted $query) use (&$started, $process, $marker) {
-                if ($started || !str_contains(strtolower($query->sql), 'for update')) {
+                if ($started || ! str_contains(strtolower($query->sql), 'for update')) {
                     return;
                 }
 
                 $started = true;
                 $process->start();
                 $deadline = microtime(true) + 10;
-                while (!file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
+                while (! file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
                     usleep(10000);
                 }
                 $this->assertFileExists($marker, $process->getErrorOutput());
@@ -64,7 +64,7 @@ class EventStatusConcurrencyTest extends TestCase
             $this->assertTrue($started, 'First request did not acquire a row lock.');
             $process->wait();
             $this->assertTrue($process->isSuccessful(), $process->getErrorOutput());
-            $this->assertSame((string)$secondStatus, $process->getOutput());
+            $this->assertSame((string) $secondStatus, $process->getOutput());
             $this->assertDatabaseHas('events', ['id' => $event->id, 'status' => EventStatus::Cancelled->value]);
         } finally {
             $process->stop();
