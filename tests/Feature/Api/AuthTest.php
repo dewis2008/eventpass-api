@@ -19,11 +19,11 @@ class AuthTest extends TestCase
 
     public function test_authenticated_user_can_access_me()
     {
-        $user = User::factory()->create();
+        $user = User::factory()
+            ->create();
         Sanctum::actingAs($user);
         $response = $this->getJson('/api/me');
         $response->assertOk();
         $response->assertJsonPath('user.id', $user->id);
     }
-
 }

@@ -17,22 +17,26 @@ class BookingTest extends TestCase
 
     public function test_user_cannot_book_more_tickets_than_available(): void
     {
-        $user = User::factory()->create();
-        $event = Event::factory()->create([
-            'status' => EventStatus::Published,
-        ]);
-        $ticketType = TicketType::factory()->create(
-            [
-                'event_id' => $event->id,
-                'quantity' => 100,
-            ]
-        );
-        Booking::factory()->create([
-            'user_id' => $user->id,
-            'ticket_type_id' => $ticketType->id,
-            'quantity' => 98,
-            'status' => 'confirmed',
-        ]);
+        $user = User::factory()
+            ->create();
+        $event = Event::factory()
+            ->create([
+                'status' => EventStatus::Published,
+            ]);
+        $ticketType = TicketType::factory()
+            ->create(
+                [
+                    'event_id' => $event->id,
+                    'quantity' => 100,
+                ]
+            );
+        Booking::factory()
+            ->create([
+                'user_id' => $user->id,
+                'ticket_type_id' => $ticketType->id,
+                'quantity' => 98,
+                'status' => 'confirmed',
+            ]);
         Sanctum::actingAs($user);
 
         $response = $this->postJson("/api/ticket-types/{$ticketType->id}/bookings", [
@@ -46,21 +50,25 @@ class BookingTest extends TestCase
 
     public function test_user_can_book_when_tickets_are_available(): void
     {
-        $user = User::factory()->create();
-        $event = Event::factory()->create([
-            'status' => EventStatus::Published,
-        ]);
-        $ticketType = TicketType::factory()->create([
-            'event_id' => $event->id,
-            'quantity' => 100,
-            'price_cents' => 8000,
-        ]);
-        Booking::factory()->create([
-            'user_id' => $user->id,
-            'ticket_type_id' => $ticketType->id,
-            'quantity' => 98,
-            'status' => 'confirmed',
-        ]);
+        $user = User::factory()
+            ->create();
+        $event = Event::factory()
+            ->create([
+                'status' => EventStatus::Published,
+            ]);
+        $ticketType = TicketType::factory()
+            ->create([
+                'event_id' => $event->id,
+                'quantity' => 100,
+                'price_cents' => 8000,
+            ]);
+        Booking::factory()
+            ->create([
+                'user_id' => $user->id,
+                'ticket_type_id' => $ticketType->id,
+                'quantity' => 98,
+                'status' => 'confirmed',
+            ]);
         Sanctum::actingAs($user);
 
         $response = $this->postJson("/api/ticket-types/{$ticketType->id}/bookings", [
@@ -78,8 +86,8 @@ class BookingTest extends TestCase
             'unit_price_cents' => 8000,
             'status' => 'confirmed',
         ]);
-        $response->assertJsonPath('booking.user_id', $user->id)
-            ->assertJsonPath('booking.ticket_type_id', $ticketType->id)
+
+        $response->assertJsonPath('booking.ticket_type_id', $ticketType->id)
             ->assertJsonPath('booking.customer_email', $user->email)
             ->assertJsonPath('booking.quantity', 2)
             ->assertJsonPath('booking.unit_price_cents', 8000)
@@ -88,14 +96,17 @@ class BookingTest extends TestCase
 
     public function test_cancelled_booking_releases_tickets(): void
     {
-        $user = User::factory()->create();
-        $event = Event::factory()->create([
-            'status' => EventStatus::Published,
-        ]);
-        $ticketType = TicketType::factory()->create([
-            'event_id' => $event->id,
-            'quantity' => 100,
-        ]);
+        $user = User::factory()
+            ->create();
+        $event = Event::factory()
+            ->create([
+                'status' => EventStatus::Published,
+            ]);
+        $ticketType = TicketType::factory()
+            ->create([
+                'event_id' => $event->id,
+                'quantity' => 100,
+            ]);
         Sanctum::actingAs($user);
 
         $firstBooking = $this->postJson("/api/ticket-types/{$ticketType->id}/bookings", [
@@ -114,7 +125,8 @@ class BookingTest extends TestCase
         $this->postJson("/api/ticket-types/{$ticketType->id}/bookings", [
             'customer_email' => $user->email,
             'quantity' => 100,
-        ])->assertCreated()
+        ])
+            ->assertCreated()
             ->assertJsonPath('booking.quantity', 100)
             ->assertJsonPath('booking.status', 'confirmed');
 
@@ -133,53 +145,61 @@ class BookingTest extends TestCase
 
     public function test_user_cannot_book_tickets_for_draft_event(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()
+            ->create();
 
-        $event = Event::factory()->create(
-            [
-                'user_id' => $user->id,
-                'status' => EventStatus::Draft,
-            ]
-        );
+        $event = Event::factory()
+            ->create(
+                [
+                    'user_id' => $user->id,
+                    'status' => EventStatus::Draft,
+                ]
+            );
 
-        $ticketType = TicketType::factory()->create([
-            'event_id' => $event->id,
-            'quantity' => 100,
-        ]);
+        $ticketType = TicketType::factory()
+            ->create([
+                'event_id' => $event->id,
+                'quantity' => 100,
+            ]);
 
         Sanctum::actingAs($user);
         $response = $this->postJson("/api/ticket-types/{$ticketType->id}/bookings", [
             'customer_email' => $user->email,
             'quantity' => 2,
         ]);
-        $response->assertConflict()->assertJsonPath(
-            'message',
-            'Event not available for booking.'
-        );
+        $response->assertConflict()
+            ->assertJsonPath(
+                'message',
+                'Event not available for booking.'
+            );
 
         $this->assertDatabaseCount('bookings', 0);
     }
 
     public function test_user_cannot_book_tickets_for_cancelled_event(): void
     {
-        $user = User::factory()->create();
-        $event = Event::factory()->create([
-            'user_id' => $user->id,
-            'status' => EventStatus::Cancelled,
-        ]);
-        $ticketType = TicketType::factory()->create([
-            'event_id' => $event->id,
-            'quantity' => 100,
-        ]);
+        $user = User::factory()
+            ->create();
+        $event = Event::factory()
+            ->create([
+                'user_id' => $user->id,
+                'status' => EventStatus::Cancelled,
+            ]);
+        $ticketType = TicketType::factory()
+            ->create([
+                'event_id' => $event->id,
+                'quantity' => 100,
+            ]);
         Sanctum::actingAs($user);
         $response = $this->postJson("/api/ticket-types/{$ticketType->id}/bookings", [
             'customer_email' => $user->email,
             'quantity' => 2,
         ]);
-        $response->assertConflict()->assertJsonPath(
-            'message',
-            'Event not available for booking.'
-        );
+        $response->assertConflict()
+            ->assertJsonPath(
+                'message',
+                'Event not available for booking.'
+            );
         $this->assertDatabaseCount('bookings', 0);
         $this->assertDatabaseHas('events', [
             'id' => $event->id,

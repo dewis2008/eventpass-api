@@ -14,6 +14,13 @@ class EventResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return parent::toArray($request);
+        return [
+            'id' => $this->id,
+            'title' => $this->title,
+            'description' => $this->description,
+            'starts_at' => $this->starts_at,
+            'capacity' => $this->capacity,
+            'status' => $this->status->value,
+        ];
     }
 }

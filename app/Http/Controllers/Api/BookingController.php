@@ -2,17 +2,16 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\EventStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreBookingRequest;
+use App\Http\Resources\BookingResource;
 use App\Models\Booking;
+use App\Models\Event;
 use App\Models\TicketType;
 use App\Services\BookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
-use App\Models\Event;
 
 class BookingController extends Controller
 {
@@ -26,7 +25,7 @@ class BookingController extends Controller
             $data
         );
 
-        return response()->json(['booking' => $booking], 201);
+        return response()->json(['booking' => new BookingResource($booking)], 201);
     }
 
     public function cancel(Booking $booking): JsonResponse
@@ -34,13 +33,20 @@ class BookingController extends Controller
 
         return DB::transaction(function () use ($booking) {
 
-            $ticketType = TicketType::query()->findOrFail($booking->ticket_type_id);
+            $ticketType = TicketType::query()
+                ->findOrFail($booking->ticket_type_id);
 
-            Event::query()->lockForUpdate()->findOrFail($ticketType->event_id);
+            Event::query()
+                ->lockForUpdate()
+                ->findOrFail($ticketType->event_id);
 
-            TicketType::query()->lockForUpdate()->findOrFail($ticketType->id);
+            TicketType::query()
+                ->lockForUpdate()
+                ->findOrFail($ticketType->id);
 
-            $lockedBooking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+            $lockedBooking = Booking::query()
+                ->lockForUpdate()
+                ->findOrFail($booking->id);
 
             Gate::authorize('cancel', $lockedBooking);
 

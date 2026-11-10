@@ -25,11 +25,12 @@ class BookingCancellationConcurrencyTest extends TestCase
             $this->markTestSkipped('Concurrency tests cannot run in parallel.');
         }
 
-        if (DB::connection()->getDatabaseName() !== 'eventpass_test') {
+        if (DB::connection()
+                ->getDatabaseName() !== 'eventpass_test') {
             $this->markTestSkipped('Concurrency tests require the dedicated eventpass_test database.');
         }
 
-        if (! in_array(DB::getDriverName(), ['mysql', 'pgsql'], true)) {
+        if (!in_array(DB::getDriverName(), ['mysql', 'pgsql'], true)) {
             $this->markTestSkipped('A database with row-level locks is required.');
         }
 
@@ -38,21 +39,26 @@ class BookingCancellationConcurrencyTest extends TestCase
 
     public function test_booking_completes_before_event_cancellation(): void
     {
-        $owner = User::factory()->create();
-        $customer = User::factory()->create();
-        $event = Event::factory()->create(['user_id' => $owner->id, 'status' => EventStatus::Published, 'capacity' => 100]);
-        $ticketType = TicketType::factory()->create(['event_id' => $event->id, 'quantity' => 100]);
+        $owner = User::factory()
+            ->create();
+        $customer = User::factory()
+            ->create();
+        $event = Event::factory()
+            ->create(['user_id' => $owner->id, 'status' => EventStatus::Published, 'capacity' => 100]);
+        $ticketType = TicketType::factory()
+            ->create(['event_id' => $event->id, 'quantity' => 100]);
         Sanctum::actingAs($customer);
 
         $marker = tempnam(sys_get_temp_dir(), 'booking-lock-');
         unlink($marker);
-        $connection = DB::connection()->getConfig();
-        $process = new Process([PHP_BINARY, base_path('tests/Fixtures/event-status-request.php'), (string) $owner->id, (string) $event->id, 'cancel', $marker], base_path(), [
+        $connection = DB::connection()
+            ->getConfig();
+        $process = new Process([PHP_BINARY, base_path('tests/Fixtures/event-status-request.php'), (string)$owner->id, (string)$event->id, 'cancel', $marker], base_path(), [
             'APP_ENV' => 'testing',
             'DB_URL' => '',
             'DB_CONNECTION' => DB::getDefaultConnection(),
             'DB_HOST' => $connection['host'],
-            'DB_PORT' => (string) $connection['port'],
+            'DB_PORT' => (string)$connection['port'],
             'DB_DATABASE' => $connection['database'],
             'DB_USERNAME' => $connection['username'],
             'DB_PASSWORD' => $connection['password'],
@@ -61,16 +67,16 @@ class BookingCancellationConcurrencyTest extends TestCase
 
         try {
             DB::listen(function (QueryExecuted $query) use (&$started, $process, $marker, $event) {
-                if ($started || ! str_contains(strtolower($query->sql), 'for update')
-                    || ! preg_match('/\bfrom\s+[`"\[]?events[`"\]]?\b/i', $query->sql)
-                    || ! in_array((string) $event->id, array_map('strval', $query->bindings), true)) {
+                if ($started || !str_contains(strtolower($query->sql), 'for update')
+                    || !preg_match('/\bfrom\s+[`"\[]?events[`"\]]?\b/i', $query->sql)
+                    || !in_array((string)$event->id, array_map('strval', $query->bindings), true)) {
                     return;
                 }
 
                 $started = true;
                 $process->start();
                 $deadline = microtime(true) + 10;
-                while (! file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
+                while (!file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
                     usleep(10000);
                 }
                 $this->assertFileExists($marker, $process->getErrorOutput());
@@ -99,21 +105,26 @@ class BookingCancellationConcurrencyTest extends TestCase
 
     public function test_event_cancellation_completes_before_booking(): void
     {
-        $owner = User::factory()->create();
-        $customer = User::factory()->create();
-        $event = Event::factory()->create(['user_id' => $owner->id, 'status' => EventStatus::Published, 'capacity' => 100]);
-        $ticketType = TicketType::factory()->create(['event_id' => $event->id, 'quantity' => 100]);
+        $owner = User::factory()
+            ->create();
+        $customer = User::factory()
+            ->create();
+        $event = Event::factory()
+            ->create(['user_id' => $owner->id, 'status' => EventStatus::Published, 'capacity' => 100]);
+        $ticketType = TicketType::factory()
+            ->create(['event_id' => $event->id, 'quantity' => 100]);
         Sanctum::actingAs($owner);
 
         $marker = tempnam(sys_get_temp_dir(), 'cancel-lock-');
         unlink($marker);
-        $connection = DB::connection()->getConfig();
-        $process = new Process([PHP_BINARY, base_path('tests/Fixtures/booking-request.php'), (string) $customer->id, (string) $event->id, (string) $ticketType->id, $marker], base_path(), [
+        $connection = DB::connection()
+            ->getConfig();
+        $process = new Process([PHP_BINARY, base_path('tests/Fixtures/booking-request.php'), (string)$customer->id, (string)$event->id, (string)$ticketType->id, $marker], base_path(), [
             'APP_ENV' => 'testing',
             'DB_URL' => '',
             'DB_CONNECTION' => DB::getDefaultConnection(),
             'DB_HOST' => $connection['host'],
-            'DB_PORT' => (string) $connection['port'],
+            'DB_PORT' => (string)$connection['port'],
             'DB_DATABASE' => $connection['database'],
             'DB_USERNAME' => $connection['username'],
             'DB_PASSWORD' => $connection['password'],
@@ -122,16 +133,16 @@ class BookingCancellationConcurrencyTest extends TestCase
 
         try {
             DB::listen(function (QueryExecuted $query) use (&$started, $process, $marker, $event) {
-                if ($started || ! str_contains(strtolower($query->sql), 'for update')
-                    || ! preg_match('/\bfrom\s+[`"\[]?events[`"\]]?\b/i', $query->sql)
-                    || ! in_array((string) $event->id, array_map('strval', $query->bindings), true)) {
+                if ($started || !str_contains(strtolower($query->sql), 'for update')
+                    || !preg_match('/\bfrom\s+[`"\[]?events[`"\]]?\b/i', $query->sql)
+                    || !in_array((string)$event->id, array_map('strval', $query->bindings), true)) {
                     return;
                 }
 
                 $started = true;
                 $process->start();
                 $deadline = microtime(true) + 10;
-                while (! file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
+                while (!file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
                     usleep(10000);
                 }
                 $this->assertFileExists($marker, $process->getErrorOutput());
@@ -140,7 +151,8 @@ class BookingCancellationConcurrencyTest extends TestCase
                 $this->assertSame('', $process->getOutput(), 'Booking responded before cancellation committed.');
             });
 
-            $this->patchJson("/api/events/{$event->id}/cancel")->assertOk();
+            $this->patchJson("/api/events/{$event->id}/cancel")
+                ->assertOk();
             $this->assertTrue($started, 'Cancellation did not acquire the event row lock.');
             $process->wait();
             $this->assertTrue($process->isSuccessful(), $process->getErrorOutput());
@@ -157,17 +169,21 @@ class BookingCancellationConcurrencyTest extends TestCase
 
     public function test_booking_is_rejected_after_event_is_cancelled(): void
     {
-        $owner = User::factory()->create();
-        $otherUser = User::factory()->create();
-        $event = Event::factory()->create([
-            'user_id' => $owner->id,
-            'status' => EventStatus::Published,
-            'capacity' => 100,
-        ]);
-        $ticketType = TicketType::factory()->create([
-            'event_id' => $event->id,
-            'quantity' => 100,
-        ]);
+        $owner = User::factory()
+            ->create();
+        $otherUser = User::factory()
+            ->create();
+        $event = Event::factory()
+            ->create([
+                'user_id' => $owner->id,
+                'status' => EventStatus::Published,
+                'capacity' => 100,
+            ]);
+        $ticketType = TicketType::factory()
+            ->create([
+                'event_id' => $event->id,
+                'quantity' => 100,
+            ]);
         Sanctum::actingAs($owner);
         $response = $this->patchJson("api/events/{$event->id}/cancel");
         $response->assertOk();

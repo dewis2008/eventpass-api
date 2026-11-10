@@ -15,11 +15,13 @@ class EventPublishingTest extends TestCase
 
     public function test_owner_can_publish_draft_event(): void
     {
-        $owner = User::factory()->create();
-        $event = Event::factory()->create([
-            'user_id' => $owner->id,
-            'status' => EventStatus::Draft,
-        ]);
+        $owner = User::factory()
+            ->create();
+        $event = Event::factory()
+            ->create([
+                'user_id' => $owner->id,
+                'status' => EventStatus::Draft,
+            ]);
         Sanctum::actingAs($owner);
         $response = $this->patchJson("/api/events/{$event->id}/publish");
         $response->assertOk();
@@ -32,12 +34,15 @@ class EventPublishingTest extends TestCase
 
     public function test_other_user_cannot_publish_event(): void
     {
-        $owner = User::factory()->create();
-        $otherUser = User::factory()->create();
-        $event = Event::factory()->create([
-            'user_id' => $owner->id,
-            'status' => EventStatus::Draft,
-        ]);
+        $owner = User::factory()
+            ->create();
+        $otherUser = User::factory()
+            ->create();
+        $event = Event::factory()
+            ->create([
+                'user_id' => $owner->id,
+                'status' => EventStatus::Draft,
+            ]);
         Sanctum::actingAs($otherUser);
         $response = $this->patchJson("/api/events/{$event->id}/publish");
         $response->assertForbidden();
@@ -50,11 +55,13 @@ class EventPublishingTest extends TestCase
 
     public function test_cannot_publish_already_published_event(): void
     {
-        $owner = User::factory()->create();
-        $event = Event::factory()->create([
-            'user_id' => $owner->id,
-            'status' => EventStatus::Published,
-        ]);
+        $owner = User::factory()
+            ->create();
+        $event = Event::factory()
+            ->create([
+                'user_id' => $owner->id,
+                'status' => EventStatus::Published,
+            ]);
         Sanctum::actingAs($owner);
         $response = $this->patchJson("/api/events/{$event->id}/publish");
         $response->assertConflict();
@@ -66,11 +73,13 @@ class EventPublishingTest extends TestCase
 
     public function test_guests_cannot_publish_event(): void
     {
-        $user = User::factory()->create();
-        $event = Event::factory()->create([
-            'user_id' => $user->id,
-            'status' => EventStatus::Draft,
-        ]);
+        $user = User::factory()
+            ->create();
+        $event = Event::factory()
+            ->create([
+                'user_id' => $user->id,
+                'status' => EventStatus::Draft,
+            ]);
         $response = $this->patchJson("/api/events/{$event->id}/publish");
         $response->assertUnauthorized();
         $this->assertDatabaseHas('events', [
@@ -78,5 +87,4 @@ class EventPublishingTest extends TestCase
             'status' => EventStatus::Draft->value,
         ]);
     }
-
 }

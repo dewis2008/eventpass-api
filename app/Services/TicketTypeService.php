@@ -13,9 +13,12 @@ class TicketTypeService
     {
         return DB::transaction(function () use ($data, $event) {
 
-            $lockedEvent = Event::query()->lockForUpdate()->findOrFail($event->id);
+            $lockedEvent = Event::query()
+                ->lockForUpdate()
+                ->findOrFail($event->id);
 
-            $allocated = $lockedEvent->ticketTypes()->sum('quantity');
+            $allocated = $lockedEvent->ticketTypes()
+                ->sum('quantity');
 
             if ($allocated + $data['quantity'] > $lockedEvent->capacity) {
                 throw ValidationException::withMessages([
@@ -23,9 +26,9 @@ class TicketTypeService
                 ]);
             }
 
-            return $lockedEvent->ticketTypes()->create($data);
+            return $lockedEvent->ticketTypes()
+                ->create($data);
 
         });
     }
-
 }
