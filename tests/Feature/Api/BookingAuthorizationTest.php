@@ -111,4 +111,134 @@ class BookingAuthorizationTest extends TestCase
             'status' => 'cancelled',
         ]);
     }
+
+    public function test_booking_owner_can_view_own_booking(): void
+    {
+        $owner = User::factory()
+            ->create();
+
+        $event = Event::factory()
+            ->create([
+                'user_id' => $owner->id,
+                'capacity' => 10,
+            ]);
+
+        $ticketType = TicketType::factory()
+            ->create([
+                'event_id' => $event->id,
+                'name' => 'VIP',
+                'quantity' => 1,
+            ]);
+
+        $booking = Booking::factory()
+            ->create([
+                'user_id' => $owner->id,
+                'ticket_type_id' => $ticketType->id,
+                'status' => 'confirmed',
+            ]);
+
+        Sanctum::actingAs($owner);
+
+        $response = $this->getJson("/api/bookings/{$booking->id}");
+
+        $response->assertOk()
+            ->assertJsonPath('booking.id', $booking->id)
+            ->assertJsonPath('booking.status', 'confirmed');
+    }
+
+    public function test_other_user_cannot_view_other_user_booking(): void
+    {
+        $owner = User::factory()
+            ->create();
+
+        $otherUser = User::factory()
+            ->create();
+
+        $event = Event::factory()
+            ->create([
+                'user_id' => $owner->id,
+                'capacity' => 10,
+            ]);
+
+        $ticketType = TicketType::factory()
+            ->create([
+                'event_id' => $event->id,
+                'name' => 'VIP',
+                'quantity' => 1,
+            ]);
+
+        $booking = Booking::factory()
+            ->create([
+                'user_id' => $owner->id,
+                'ticket_type_id' => $ticketType->id,
+                'status' => 'confirmed',
+            ]);
+
+        Sanctum::actingAs($otherUser);
+
+        $response = $this->getJson("/api/bookings/{$booking->id}");
+        $response->assertForbidden();
+    }
+
+    public function test_guest_cannot_view_booking(): void
+    {
+        $owner = User::factory()
+            ->create();
+
+        $event = Event::factory()
+            ->create([
+                'user_id' => $owner->id,
+                'capacity' => 10,
+            ]);
+
+        $ticketType = TicketType::factory()
+            ->create([
+                'event_id' => $event->id,
+                'name' => 'VIP',
+                'quantity' => 1,
+            ]);
+
+        $booking = Booking::factory()
+            ->create([
+                'user_id' => $owner->id,
+                'ticket_type_id' => $ticketType->id,
+                'status' => 'confirmed',
+            ]);
+
+        $response = $this->getJson("/api/bookings/{$booking->id}");
+        $response->assertUnauthorized();
+    }
+
+    public function test_event_organizer_cannot_view_customer_booking(): void
+    {
+        $organizer = User::factory()
+            ->create();
+
+        $customer = User::factory()
+            ->create();
+
+        $event = Event::factory()
+            ->create([
+                'user_id' => $organizer->id,
+                'capacity' => 10,
+            ]);
+
+        $ticketType = TicketType::factory()
+            ->create([
+                'event_id' => $event->id,
+                'name' => 'VIP',
+                'quantity' => 1,
+            ]);
+
+        $booking = Booking::factory()
+            ->create([
+                'user_id' => $customer->id,
+                'ticket_type_id' => $ticketType->id,
+                'status' => 'confirmed',
+            ]);
+
+        Sanctum::actingAs($organizer);
+        $response = $this->getJson("/api/bookings/{$booking->id}");
+        $response->assertForbidden();
+    }
 }

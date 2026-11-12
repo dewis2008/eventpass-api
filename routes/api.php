@@ -23,6 +23,9 @@ Route::apiResource('events', EventController::class)
     ->only(['store', 'update', 'destroy'])
     ->middleware('auth:sanctum');
 
+Route::get('bookings/{booking}', [BookingController::class, 'show'])
+    ->middleware('auth:sanctum');
+
 Route::post('events/{event}/ticket-types', [TicketTypeController::class, 'store'])
     ->middleware('auth:sanctum');
 
