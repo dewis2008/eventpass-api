@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\BookingAlreadyCancelledException;
 use App\Exceptions\EventAlreadyCancelledException;
 use App\Exceptions\EventNotAvailableForBookingException;
 use Illuminate\Foundation\Application;
@@ -26,6 +27,12 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->render(function (EventNotAvailableForBookingException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 409);
+        });
+
+        $exceptions->render(function (BookingAlreadyCancelledException $e) {
             return response()->json([
                 'message' => $e->getMessage(),
             ], 409);
