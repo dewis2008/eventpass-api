@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Enums\EventStatus;
+use App\Models\Booking;
 use App\Models\Event;
 use App\Models\TicketType;
 use App\Models\User;
@@ -62,5 +63,51 @@ class BookingResourceTest extends TestCase
             'status' => 'confirmed',
         ]);
 
+    }
+
+    public function test_cancel_booking_returns_resource(): void
+    {
+        $user = User::factory()->create();
+
+        $booking = Booking::factory()->create([
+            'user_id' => $user->id,
+            'status' => 'confirmed',
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $response = $this->patchJson(
+            "/api/bookings/{$booking->id}/cancel"
+        );
+
+        $response->assertOk()
+            ->assertJsonPath('booking.id', $booking->id)
+            ->assertJsonPath('booking.status', 'cancelled')
+            ->assertJsonPath('booking.customer_email', $booking->customer_email)
+            ->assertJsonMissingPath('booking.user_id')
+            ->assertJsonMissingPath('booking.created_at');
+    }
+
+    public function test_cannot_cancel_already_cancelled_booking(): void
+    {
+        $user = User::factory()->create();
+
+        $booking = Booking::factory()->create([
+            'user_id' => $user->id,
+            'status' => 'cancelled',
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $response = $this->patchJson(
+            "/api/bookings/{$booking->id}/cancel"
+        );
+
+        $response->assertConflict();
+
+        $this->assertDatabaseHas('bookings', [
+            'id' => $booking->id,
+            'status' => 'cancelled',
+        ]);
     }
 }

@@ -6,11 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreBookingRequest;
 use App\Http\Resources\BookingResource;
 use App\Models\Booking;
-use App\Models\Event;
 use App\Models\TicketType;
+use App\Services\BookingCancellationService;
 use App\Services\BookingService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class BookingController extends Controller
@@ -28,37 +27,13 @@ class BookingController extends Controller
         return response()->json(['booking' => new BookingResource($booking)], 201);
     }
 
-    public function cancel(Booking $booking): JsonResponse
+    public function cancel(Booking $booking, BookingCancellationService $bookingCancellationService): JsonResponse
     {
+        Gate::authorize('cancel', $booking);
 
-        return DB::transaction(function () use ($booking) {
+        $cancelledBooking = $bookingCancellationService->cancel($booking);
 
-            $ticketType = TicketType::query()
-                ->findOrFail($booking->ticket_type_id);
-
-            Event::query()
-                ->lockForUpdate()
-                ->findOrFail($ticketType->event_id);
-
-            TicketType::query()
-                ->lockForUpdate()
-                ->findOrFail($ticketType->id);
-
-            $lockedBooking = Booking::query()
-                ->lockForUpdate()
-                ->findOrFail($booking->id);
-
-            Gate::authorize('cancel', $lockedBooking);
-
-            if ($lockedBooking->status !== 'confirmed') {
-                abort(409, 'Booking is already cancelled.');
-            }
-
-            $lockedBooking->status = 'cancelled';
-            $lockedBooking->save();
-
-            return response()->json(['booking' => $lockedBooking], 200);
-        }, 3);
+        return response()->json(['booking' => new BookingResource($cancelledBooking)], 200);
     }
 
     public function show(Booking $booking): JsonResponse
