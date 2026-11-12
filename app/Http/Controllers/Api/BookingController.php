@@ -60,4 +60,13 @@ class BookingController extends Controller
             return response()->json(['booking' => $lockedBooking], 200);
         }, 3);
     }
+
+    public function show(Booking $booking): JsonResponse
+    {
+
+        Gate::authorize('view', $booking);
+
+        return response()->json(['booking' => new BookingResource($booking)])
+            ->setStatusCode(200);
+    }
 }
