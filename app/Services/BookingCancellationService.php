@@ -37,6 +37,6 @@ class BookingCancellationService
             $lockedBooking->save();
 
             return $lockedBooking;
-        });
+        }, 3);
     }
 }

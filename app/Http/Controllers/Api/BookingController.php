@@ -8,23 +8,44 @@ use App\Http\Resources\BookingResource;
 use App\Models\Booking;
 use App\Models\TicketType;
 use App\Services\BookingCancellationService;
+use App\Services\BookingIdempotencyService;
 use App\Services\BookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
-    public function store(StoreBookingRequest $request, BookingService $bookingService, TicketType $ticketType): JsonResponse
+    public function store(StoreBookingRequest $request, BookingService $bookingService, BookingIdempotencyService $idempotencyService, TicketType $ticketType): JsonResponse
     {
         $data = $request->validated();
+        $key = $request->header('Idempotency-Key');
 
-        $booking = $bookingService->create(
-            $ticketType,
-            $request->user(),
-            $data
-        );
+        if ($key !== null &&
+            ! preg_match('/\A[A-Za-z0-9._:-]{1,128}\z/', $key)) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'Invalid Idempotency-Key.',
+            ]);
+        }
 
-        return response()->json(['booking' => new BookingResource($booking)], 201);
+        if ($key === null) {
+            $booking = $bookingService->create(
+                $ticketType,
+                $request->user(),
+                $data
+            );
+        } else {
+            $booking = $idempotencyService->create(
+                $ticketType,
+                $request->user(),
+                $data,
+                $key
+            );
+        }
+
+        return response()->json([
+            'booking' => new BookingResource($booking),
+        ], 201);
     }
 
     public function cancel(Booking $booking, BookingCancellationService $bookingCancellationService): JsonResponse

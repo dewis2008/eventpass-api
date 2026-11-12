@@ -29,6 +29,6 @@ class TicketTypeService
             return $lockedEvent->ticketTypes()
                 ->create($data);
 
-        });
+        }, 3);
     }
 }

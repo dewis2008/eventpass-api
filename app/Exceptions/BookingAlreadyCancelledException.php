@@ -2,9 +2,9 @@
 
 namespace App\Exceptions;
 
-use Exception;
+use RuntimeException;
 
-class BookingAlreadyCancelledException extends Exception
+class BookingAlreadyCancelledException extends RuntimeException
 {
     public function __construct()
     {

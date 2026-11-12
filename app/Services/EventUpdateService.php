@@ -31,6 +31,6 @@ class EventUpdateService
             $lockedEvent->update($data);
 
             return $lockedEvent;
-        });
+        }, 3);
     }
 }

@@ -32,6 +32,6 @@ class EventCancellationService
                 ->update(['status' => 'cancelled']);
 
             return $lockedEvent;
-        });
+        }, 3);
     }
 }
