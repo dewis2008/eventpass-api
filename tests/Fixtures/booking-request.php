@@ -11,7 +11,8 @@ require __DIR__.'/../../vendor/autoload.php';
 
 $app = require __DIR__.'/../../bootstrap/app.php';
 
-$app->make(ConsoleKernel::class)->bootstrap();
+$app->make(ConsoleKernel::class)
+    ->bootstrap();
 
 $customerId = (int) $argv[1];
 $eventId = (int) $argv[2];

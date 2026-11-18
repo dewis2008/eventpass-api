@@ -19,6 +19,14 @@ class BookingIdempotencyConcurrencyTest extends TestCase
         runDatabaseMigrations as migrateDatabase;
     }
 
+    public static function concurrentRequests(): array
+    {
+        return [
+            'same payload after commit' => [2, 201],
+            'different quantity after commit' => [3, 409],
+        ];
+    }
+
     public function runDatabaseMigrations(): void
     {
         if (
@@ -32,7 +40,8 @@ class BookingIdempotencyConcurrencyTest extends TestCase
 
         if (
             DB::getDriverName() !== 'mysql' ||
-            DB::connection()->getDatabaseName() !== 'eventpass_test'
+            DB::connection()
+                ->getDatabaseName() !== 'eventpass_test'
         ) {
             $this->markTestSkipped(
                 'This test requires the dedicated MySQL eventpass_test database.'
@@ -40,14 +49,6 @@ class BookingIdempotencyConcurrencyTest extends TestCase
         }
 
         $this->migrateDatabase();
-    }
-
-    public static function concurrentRequests(): array
-    {
-        return [
-            'same payload after commit' => [2, 201],
-            'different quantity after commit' => [3, 409],
-        ];
     }
 
     #[DataProvider('concurrentRequests')]
@@ -62,31 +63,25 @@ class BookingIdempotencyConcurrencyTest extends TestCase
         );
     }
 
-    public function test_second_request_creates_booking_when_first_transaction_rolls_back(): void
-    {
-        $this->runConcurrencyScenario(
-            secondQuantity: 2,
-            expectedStatus: 201,
-            rollbackFirst: true
-        );
-    }
-
     private function runConcurrencyScenario(
         int $secondQuantity,
         int $expectedStatus,
         bool $rollbackFirst
     ): void {
-        $customer = User::factory()->create();
+        $customer = User::factory()
+            ->create();
 
-        $event = Event::factory()->create([
-            'status' => EventStatus::Published,
-            'capacity' => 10,
-        ]);
+        $event = Event::factory()
+            ->create([
+                'status' => EventStatus::Published,
+                'capacity' => 10,
+            ]);
 
-        $ticketType = TicketType::factory()->create([
-            'event_id' => $event->id,
-            'quantity' => 10,
-        ]);
+        $ticketType = TicketType::factory()
+            ->create([
+                'event_id' => $event->id,
+                'quantity' => 10,
+            ]);
 
         $data = [
             'customer_email' => $customer->email,
@@ -104,7 +99,8 @@ class BookingIdempotencyConcurrencyTest extends TestCase
             $this->fail('Could not create temporary marker file.');
         }
 
-        $connection = DB::connection()->getConfig();
+        $connection = DB::connection()
+            ->getConfig();
 
         $process = new Process([
             PHP_BINARY,
@@ -162,7 +158,7 @@ class BookingIdempotencyConcurrencyTest extends TestCase
                     $insertObserved = collect(
                         DB::select('SHOW FULL PROCESSLIST')
                     )->contains(
-                        fn ($thread) => (int) $thread->Id === $connectionId
+                        fn($thread) => (int) $thread->Id === $connectionId
                             && str_starts_with(
                                 strtolower((string) ($thread->Info ?? '')),
                                 'insert into `booking_idempotency_keys`'
@@ -280,5 +276,14 @@ class BookingIdempotencyConcurrencyTest extends TestCase
                 }
             }
         }
+    }
+
+    public function test_second_request_creates_booking_when_first_transaction_rolls_back(): void
+    {
+        $this->runConcurrencyScenario(
+            secondQuantity: 2,
+            expectedStatus: 201,
+            rollbackFirst: true
+        );
     }
 }

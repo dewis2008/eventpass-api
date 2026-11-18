@@ -67,12 +67,14 @@ class BookingResourceTest extends TestCase
 
     public function test_cancel_booking_returns_resource(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()
+            ->create();
 
-        $booking = Booking::factory()->create([
-            'user_id' => $user->id,
-            'status' => 'confirmed',
-        ]);
+        $booking = Booking::factory()
+            ->create([
+                'user_id' => $user->id,
+                'status' => 'confirmed',
+            ]);
 
         Sanctum::actingAs($user);
 
@@ -90,12 +92,14 @@ class BookingResourceTest extends TestCase
 
     public function test_cannot_cancel_already_cancelled_booking(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()
+            ->create();
 
-        $booking = Booking::factory()->create([
-            'user_id' => $user->id,
-            'status' => 'cancelled',
-        ]);
+        $booking = Booking::factory()
+            ->create([
+                'user_id' => $user->id,
+                'status' => 'cancelled',
+            ]);
 
         Sanctum::actingAs($user);
 

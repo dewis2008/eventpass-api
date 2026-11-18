@@ -58,8 +58,11 @@ class EventController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateEventRequest $request, Event $event, EventUpdateService $eventUpdateService): JsonResponse
-    {
+    public function update(
+        UpdateEventRequest $request,
+        Event $event,
+        EventUpdateService $eventUpdateService
+    ): JsonResponse {
         Gate::authorize('update', $event);
         $data = $request->validated();
 

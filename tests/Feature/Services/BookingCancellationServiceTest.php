@@ -14,9 +14,10 @@ class BookingCancellationServiceTest extends TestCase
 
     public function test_service_can_cancel_booking(): void
     {
-        $booking = Booking::factory()->create([
-            'status' => 'confirmed',
-        ]);
+        $booking = Booking::factory()
+            ->create([
+                'status' => 'confirmed',
+            ]);
 
         $service = app(BookingCancellationService::class);
         $cancelledBooking = $service->cancel($booking);
@@ -31,9 +32,10 @@ class BookingCancellationServiceTest extends TestCase
 
     public function test_service_reject_already_cancelled_booking(): void
     {
-        $booking = Booking::factory()->create([
-            'status' => 'cancelled',
-        ]);
+        $booking = Booking::factory()
+            ->create([
+                'status' => 'cancelled',
+            ]);
 
         $this->expectException(BookingAlreadyCancelledException::class);
         app(BookingCancellationService::class)->cancel($booking);

@@ -12,8 +12,11 @@ use Illuminate\Support\Facades\Gate;
 
 class TicketTypeController extends Controller
 {
-    public function store(StoreTicketTypeRequest $request, Event $event, TicketTypeService $ticketTypeService): JsonResponse
-    {
+    public function store(
+        StoreTicketTypeRequest $request,
+        Event $event,
+        TicketTypeService $ticketTypeService
+    ): JsonResponse {
         Gate::authorize('manageTickets', $event);
         $data = $request->validated();
 

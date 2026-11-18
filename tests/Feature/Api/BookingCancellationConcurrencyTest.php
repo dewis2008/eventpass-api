@@ -26,11 +26,11 @@ class BookingCancellationConcurrencyTest extends TestCase
         }
 
         if (DB::connection()
-            ->getDatabaseName() !== 'eventpass_test') {
+                ->getDatabaseName() !== 'eventpass_test') {
             $this->markTestSkipped('Concurrency tests require the dedicated eventpass_test database.');
         }
 
-        if (! in_array(DB::getDriverName(), ['mysql', 'pgsql'], true)) {
+        if (!in_array(DB::getDriverName(), ['mysql', 'pgsql'], true)) {
             $this->markTestSkipped('A database with row-level locks is required.');
         }
 
@@ -53,7 +53,10 @@ class BookingCancellationConcurrencyTest extends TestCase
         unlink($marker);
         $connection = DB::connection()
             ->getConfig();
-        $process = new Process([PHP_BINARY, base_path('tests/Fixtures/event-status-request.php'), (string) $owner->id, (string) $event->id, 'cancel', $marker], base_path(), [
+        $process = new Process([
+            PHP_BINARY, base_path('tests/Fixtures/event-status-request.php'), (string) $owner->id, (string) $event->id,
+            'cancel', $marker,
+        ], base_path(), [
             'APP_ENV' => 'testing',
             'DB_URL' => '',
             'DB_CONNECTION' => DB::getDefaultConnection(),
@@ -67,16 +70,16 @@ class BookingCancellationConcurrencyTest extends TestCase
 
         try {
             DB::listen(function (QueryExecuted $query) use (&$started, $process, $marker, $event) {
-                if ($started || ! str_contains(strtolower($query->sql), 'for update')
-                    || ! preg_match('/\bfrom\s+[`"\[]?events[`"\]]?\b/i', $query->sql)
-                    || ! in_array((string) $event->id, array_map('strval', $query->bindings), true)) {
+                if ($started || !str_contains(strtolower($query->sql), 'for update')
+                    || !preg_match('/\bfrom\s+[`"\[]?events[`"\]]?\b/i', $query->sql)
+                    || !in_array((string) $event->id, array_map('strval', $query->bindings), true)) {
                     return;
                 }
 
                 $started = true;
                 $process->start();
                 $deadline = microtime(true) + 10;
-                while (! file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
+                while (!file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
                     usleep(10000);
                 }
                 $this->assertFileExists($marker, $process->getErrorOutput());
@@ -94,7 +97,8 @@ class BookingCancellationConcurrencyTest extends TestCase
             $this->assertTrue($process->isSuccessful(), $process->getErrorOutput());
             $this->assertSame('200', $process->getOutput());
             $this->assertDatabaseHas('events', ['id' => $event->id, 'status' => EventStatus::Cancelled->value]);
-            $this->assertDatabaseHas('bookings', ['ticket_type_id' => $ticketType->id, 'quantity' => 2, 'status' => 'cancelled']);
+            $this->assertDatabaseHas('bookings',
+                ['ticket_type_id' => $ticketType->id, 'quantity' => 2, 'status' => 'cancelled']);
         } finally {
             $process->stop();
             if (file_exists($marker)) {
@@ -119,7 +123,10 @@ class BookingCancellationConcurrencyTest extends TestCase
         unlink($marker);
         $connection = DB::connection()
             ->getConfig();
-        $process = new Process([PHP_BINARY, base_path('tests/Fixtures/booking-request.php'), (string) $customer->id, (string) $event->id, (string) $ticketType->id, $marker], base_path(), [
+        $process = new Process([
+            PHP_BINARY, base_path('tests/Fixtures/booking-request.php'), (string) $customer->id, (string) $event->id,
+            (string) $ticketType->id, $marker,
+        ], base_path(), [
             'APP_ENV' => 'testing',
             'DB_URL' => '',
             'DB_CONNECTION' => DB::getDefaultConnection(),
@@ -133,16 +140,16 @@ class BookingCancellationConcurrencyTest extends TestCase
 
         try {
             DB::listen(function (QueryExecuted $query) use (&$started, $process, $marker, $event) {
-                if ($started || ! str_contains(strtolower($query->sql), 'for update')
-                    || ! preg_match('/\bfrom\s+[`"\[]?events[`"\]]?\b/i', $query->sql)
-                    || ! in_array((string) $event->id, array_map('strval', $query->bindings), true)) {
+                if ($started || !str_contains(strtolower($query->sql), 'for update')
+                    || !preg_match('/\bfrom\s+[`"\[]?events[`"\]]?\b/i', $query->sql)
+                    || !in_array((string) $event->id, array_map('strval', $query->bindings), true)) {
                     return;
                 }
 
                 $started = true;
                 $process->start();
                 $deadline = microtime(true) + 10;
-                while (! file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
+                while (!file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
                     usleep(10000);
                 }
                 $this->assertFileExists($marker, $process->getErrorOutput());
