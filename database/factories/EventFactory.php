@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\EventStatus;
 use App\Models\Event;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -23,5 +24,12 @@ class EventFactory extends Factory
             'starts_at' => now()->addMonth(),
             'capacity' => 500,
         ];
+    }
+
+    public function published(): static
+    {
+        return $this->state(fn(array $attributes) => [
+            'status' => EventStatus::Published,
+        ]);
     }
 }
