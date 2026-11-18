@@ -16,13 +16,17 @@ use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
-    public function store(StoreBookingRequest $request, BookingService $bookingService, BookingIdempotencyService $idempotencyService, TicketType $ticketType): JsonResponse
-    {
+    public function store(
+        StoreBookingRequest $request,
+        BookingService $bookingService,
+        BookingIdempotencyService $idempotencyService,
+        TicketType $ticketType
+    ): JsonResponse {
         $data = $request->validated();
         $key = $request->header('Idempotency-Key');
 
         if ($key !== null &&
-            ! preg_match('/\A[A-Za-z0-9._:-]{1,128}\z/', $key)) {
+            !preg_match('/\A[A-Za-z0-9._:-]{1,128}\z/', $key)) {
             throw ValidationException::withMessages([
                 'idempotency_key' => 'Invalid Idempotency-Key.',
             ]);
@@ -62,7 +66,8 @@ class BookingController extends Controller
 
         Gate::authorize('view', $booking);
 
-        return response()->json(['booking' => new BookingResource($booking)])
+        return response()
+            ->json(['booking' => new BookingResource($booking)])
             ->setStatusCode(200);
     }
 }

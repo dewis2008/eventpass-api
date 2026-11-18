@@ -13,7 +13,8 @@ class BookingIdempotencyService
 {
     public function __construct(
         private readonly BookingService $bookingService
-    ) {}
+    ) {
+    }
 
     public function create(
         TicketType $ticketType,
@@ -50,7 +51,7 @@ class BookingIdempotencyService
                 ->lockForUpdate()
                 ->findOrFail($keyRecord->id);
 
-            if (! hash_equals(
+            if (!hash_equals(
                 $lockedKey->request_hash,
                 $requestHash
             )) {

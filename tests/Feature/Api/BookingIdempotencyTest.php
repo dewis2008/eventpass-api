@@ -7,8 +7,6 @@ use App\Models\BookingIdempotencyKey;
 use App\Models\Event;
 use App\Models\TicketType;
 use App\Models\User;
-use Database\Factories\TicketTypeFactory;
-use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -17,24 +15,6 @@ use Tests\TestCase;
 class BookingIdempotencyTest extends TestCase
 {
     use RefreshDatabase;
-
-    private function createPublishedTicketType(
-        int $capacity = 10,
-        int $quantity = 10,
-    ): TicketType {
-        return TicketType::factory()
-            ->for(
-                Event::factory()
-                    ->published()
-                    ->state([
-                        'capacity' => $capacity,
-                    ])
-            )
-            ->create([
-                'quantity' => $quantity,
-                'price_cents' => 8000,
-            ]);
-    }
 
     public function test_repeated_request_with_same_key_creates_only_one_booking(): void
     {
@@ -69,6 +49,24 @@ class BookingIdempotencyTest extends TestCase
         $this->assertSame($firstBookingId, $secondBookingId);
 
         $this->assertDatabaseCount('bookings', 1);
+    }
+
+    private function createPublishedTicketType(
+        int $capacity = 10,
+        int $quantity = 10,
+    ): TicketType {
+        return TicketType::factory()
+            ->for(
+                Event::factory()
+                    ->published()
+                    ->state([
+                        'capacity' => $capacity,
+                    ])
+            )
+            ->create([
+                'quantity' => $quantity,
+                'price_cents' => 8000,
+            ]);
     }
 
     public function test_same_key_with_different_payload_returns_conflict(): void

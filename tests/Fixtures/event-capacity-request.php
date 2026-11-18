@@ -24,8 +24,10 @@ DB::connection()
 
 $kernel = $app->make(HttpKernel::class);
 $request = ($argv[4] ?? '') === 'ticket-type'
-    ? Request::create("/api/events/{$argv[2]}/ticket-types", 'POST', ['name' => 'VIP', 'price_cents' => 8000, 'quantity' => 20], server: ['HTTP_ACCEPT' => 'application/json'])
-    : Request::create("/api/events/{$argv[2]}", 'PATCH', ['capacity' => 90], server: ['HTTP_ACCEPT' => 'application/json']);
+    ? Request::create("/api/events/{$argv[2]}/ticket-types", 'POST',
+        ['name' => 'VIP', 'price_cents' => 8000, 'quantity' => 20], server: ['HTTP_ACCEPT' => 'application/json'])
+    : Request::create("/api/events/{$argv[2]}", 'PATCH', ['capacity' => 90],
+        server: ['HTTP_ACCEPT' => 'application/json']);
 $response = $kernel->handle($request);
 echo $response->getStatusCode();
 $kernel->terminate($request, $response);

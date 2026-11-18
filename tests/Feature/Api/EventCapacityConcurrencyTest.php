@@ -25,7 +25,7 @@ class EventCapacityConcurrencyTest extends TestCase
         }
 
         if (DB::getDriverName() !== 'mysql' || DB::connection()
-            ->getDatabaseName() !== 'eventpass_test') {
+                ->getDatabaseName() !== 'eventpass_test') {
             $this->markTestSkipped('Concurrency tests require the dedicated MySQL eventpass_test database.');
         }
 
@@ -47,7 +47,10 @@ class EventCapacityConcurrencyTest extends TestCase
         unlink($marker);
         $connection = DB::connection()
             ->getConfig();
-        $process = new Process([PHP_BINARY, base_path('tests/Fixtures/event-capacity-request.php'), (string) $owner->id, (string) $event->id, $marker], base_path(), [
+        $process = new Process([
+            PHP_BINARY, base_path('tests/Fixtures/event-capacity-request.php'), (string) $owner->id,
+            (string) $event->id, $marker,
+        ], base_path(), [
             'APP_ENV' => 'testing',
             'DB_URL' => '',
             'DB_CONNECTION' => DB::getDefaultConnection(),
@@ -61,22 +64,23 @@ class EventCapacityConcurrencyTest extends TestCase
 
         try {
             DB::listen(function (QueryExecuted $query) use (&$started, $process, $marker, $event) {
-                if ($started || ! str_contains(strtolower($query->sql), 'for update')
-                    || ! preg_match('/\bfrom\s+[`"\[]?events[`"\]]?\b/i', $query->sql)
-                    || ! in_array((string) $event->id, array_map('strval', $query->bindings), true)) {
+                if ($started || !str_contains(strtolower($query->sql), 'for update')
+                    || !preg_match('/\bfrom\s+[`"\[]?events[`"\]]?\b/i', $query->sql)
+                    || !in_array((string) $event->id, array_map('strval', $query->bindings), true)) {
                     return;
                 }
 
                 $started = true;
                 $process->start();
                 $deadline = microtime(true) + 10;
-                while (! file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
+                while (!file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
                     usleep(10000);
                 }
                 $this->assertFileExists($marker, $process->getErrorOutput());
                 usleep(100000);
                 $this->assertTrue($process->isRunning(), 'Capacity update did not wait for the event row lock.');
-                $this->assertSame('', $process->getOutput(), 'Capacity update responded before ticket creation committed.');
+                $this->assertSame('', $process->getOutput(),
+                    'Capacity update responded before ticket creation committed.');
             });
 
             $this->postJson("/api/events/{$event->id}/ticket-types", [
@@ -121,7 +125,10 @@ class EventCapacityConcurrencyTest extends TestCase
         unlink($marker);
         $connection = DB::connection()
             ->getConfig();
-        $process = new Process([PHP_BINARY, base_path('tests/Fixtures/event-capacity-request.php'), (string) $owner->id, (string) $event->id, $marker, 'ticket-type'], base_path(), [
+        $process = new Process([
+            PHP_BINARY, base_path('tests/Fixtures/event-capacity-request.php'), (string) $owner->id,
+            (string) $event->id, $marker, 'ticket-type',
+        ], base_path(), [
             'APP_ENV' => 'testing',
             'DB_URL' => '',
             'DB_CONNECTION' => DB::getDefaultConnection(),
@@ -135,22 +142,23 @@ class EventCapacityConcurrencyTest extends TestCase
 
         try {
             DB::listen(function (QueryExecuted $query) use (&$started, $process, $marker, $event) {
-                if ($started || ! str_contains(strtolower($query->sql), 'for update')
-                    || ! preg_match('/\bfrom\s+[`"\[]?events[`"\]]?\b/i', $query->sql)
-                    || ! in_array((string) $event->id, array_map('strval', $query->bindings), true)) {
+                if ($started || !str_contains(strtolower($query->sql), 'for update')
+                    || !preg_match('/\bfrom\s+[`"\[]?events[`"\]]?\b/i', $query->sql)
+                    || !in_array((string) $event->id, array_map('strval', $query->bindings), true)) {
                     return;
                 }
 
                 $started = true;
                 $process->start();
                 $deadline = microtime(true) + 10;
-                while (! file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
+                while (!file_exists($marker) && $process->isRunning() && microtime(true) < $deadline) {
                     usleep(10000);
                 }
                 $this->assertFileExists($marker, $process->getErrorOutput());
                 usleep(100000);
                 $this->assertTrue($process->isRunning(), 'Ticket creation did not wait for the event row lock.');
-                $this->assertSame('', $process->getOutput(), 'Ticket creation responded before the capacity update committed.');
+                $this->assertSame('', $process->getOutput(),
+                    'Ticket creation responded before the capacity update committed.');
             });
 
             $this->patchJson("/api/events/{$event->id}", ['capacity' => 90])
