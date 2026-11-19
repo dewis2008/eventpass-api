@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\TicketType;
 use App\Models\User;
@@ -23,7 +24,7 @@ class BookingFactory extends Factory
             'ticket_type_id' => TicketType::factory(),
             'user_id' => User::factory(),
             'unit_price_cents' => 8000,
-            'status' => 'confirmed',
+            'status' => BookingStatus::Confirmed,
             'customer_email' => $this->faker->unique()
                 ->safeEmail(),
             'quantity' => 2,

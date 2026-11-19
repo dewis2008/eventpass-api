@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Enums\BookingStatus;
 use App\Enums\EventStatus;
 use App\Events\BookingCreated;
 use App\Models\BookingIdempotencyKey;
@@ -113,7 +114,7 @@ class BookingIdempotencyTest extends TestCase
             'user_id' => $user->id,
             'ticket_type_id' => $ticketType->id,
             'quantity' => 2,
-            'status' => 'confirmed',
+            'status' => BookingStatus::Confirmed->value,
         ]);
     }
 
@@ -205,7 +206,7 @@ class BookingIdempotencyTest extends TestCase
         $first = $this->postJson($url, $data, $headers);
 
         $first->assertCreated()
-            ->assertJsonPath('booking.status', 'confirmed');
+            ->assertJsonPath('booking.status', BookingStatus::Confirmed->value);
 
         $firstBookingId = $first->json('booking.id');
 
@@ -213,19 +214,19 @@ class BookingIdempotencyTest extends TestCase
 
         $this->patchJson("/api/bookings/{$firstBookingId}/cancel")
             ->assertOk()
-            ->assertJsonPath('booking.status', 'cancelled');
+            ->assertJsonPath('booking.status', BookingStatus::Cancelled->value);
 
         $this->assertDatabaseHas('bookings', [
             'id' => $firstBookingId,
             'user_id' => $user->id,
-            'status' => 'cancelled',
+            'status' => BookingStatus::Cancelled->value,
         ]);
 
         $second = $this->postJson($url, $data, $headers);
 
         $second->assertCreated()
             ->assertJsonPath('booking.id', $firstBookingId)
-            ->assertJsonPath('booking.status', 'cancelled');
+            ->assertJsonPath('booking.status', BookingStatus::Cancelled->value);
 
         $this->assertDatabaseCount('bookings', 1);
 
@@ -363,7 +364,7 @@ class BookingIdempotencyTest extends TestCase
             'ticket_type_id' => $vip->id,
             'customer_email' => $user->email,
             'quantity' => 2,
-            'status' => 'confirmed',
+            'status' => BookingStatus::Confirmed->value,
         ]);
 
         $this->assertDatabaseHas('booking_idempotency_keys', [

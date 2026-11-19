@@ -12,7 +12,7 @@
 <p>Booking ID: {{ $booking->id }}</p>
 <p>Quantity: {{ $booking->quantity }}</p>
 <p>Price per ticket: {{ number_format($booking->unit_price_cents / 100, 2) }} EUR</p>
-<p>Status: {{ $booking->status }}</p>
+<p>Status: {{ $booking->status->value }}</p>
 
 <p>Thank you for using EventPass!</p>
 </body>

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingStatus;
 use App\Enums\EventStatus;
 use App\Events\BookingCreated;
 use App\Exceptions\EventNotAvailableForBookingException;
@@ -29,7 +30,7 @@ class BookingService
             }
 
             $reserved = $lockedTicketType->bookings()
-                ->where('status', 'confirmed')
+                ->where('status', BookingStatus::Confirmed)
                 ->sum('quantity');
             $available = $lockedTicketType->quantity - $reserved;
 
@@ -46,7 +47,7 @@ class BookingService
 
             $booking = $lockedTicketType->bookings()
                 ->create($bookingData);
-            $booking->status = 'confirmed';
+            $booking->status = BookingStatus::Confirmed;
             $booking->user()
                 ->associate($user);
             $booking->save();

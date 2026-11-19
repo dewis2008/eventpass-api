@@ -22,7 +22,7 @@ class BookingResource extends JsonResource
             'ticket_type_id' => $this->ticket_type_id,
             'quantity' => $this->quantity,
             'unit_price_cents' => $this->unit_price_cents,
-            'status' => $this->status,
+            'status' => $this->status->value,
 
             'customer_email' => $this->when($isOwner, $this->customer_email),
         ];

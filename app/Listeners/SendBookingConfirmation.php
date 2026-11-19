@@ -2,6 +2,7 @@
 
 namespace App\Listeners;
 
+use App\Enums\BookingStatus;
 use App\Events\BookingCreated;
 use App\Mail\BookingConfirmationMail;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
@@ -24,7 +25,7 @@ class SendBookingConfirmation implements ShouldQueueAfterCommit
     {
         $booking = $event->booking->fresh();
 
-        if ($booking === null || $booking->status !== 'confirmed') {
+        if ($booking === null || $booking->status !== BookingStatus::Confirmed) {
             return;
         }
 

@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\BookingStatus;
+use App\Events\BookingCancelled;
 use App\Exceptions\BookingAlreadyCancelledException;
 use App\Models\Booking;
 use App\Models\Event;
@@ -29,12 +31,14 @@ class BookingCancellationService
                 ->lockForUpdate()
                 ->findOrFail($booking->id);
 
-            if ($lockedBooking->status !== 'confirmed') {
+            if ($lockedBooking->status !== BookingStatus::Confirmed) {
                 throw new BookingAlreadyCancelledException;
             }
 
-            $lockedBooking->status = 'cancelled';
+            $lockedBooking->status = BookingStatus::Cancelled;
             $lockedBooking->save();
+
+            BookingCancelled::dispatch($lockedBooking);
 
             return $lockedBooking;
         }, 3);

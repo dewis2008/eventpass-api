@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\BookingStatus;
 use App\Enums\EventStatus;
+use App\Events\BookingCancelled;
 use App\Exceptions\EventAlreadyCancelledException;
 use App\Models\Booking;
 use App\Models\Event;
@@ -24,12 +26,23 @@ class EventCancellationService
             $lockedEvent->status = EventStatus::Cancelled;
             $lockedEvent->save();
 
-            Booking::query()
+            $bookings = Booking::query()
                 ->whereHas('ticketType', function ($query) use ($lockedEvent) {
                     $query->where('event_id', $lockedEvent->id);
                 })
-                ->where('status', 'confirmed')
-                ->update(['status' => 'cancelled']);
+                ->where('status', BookingStatus::Confirmed)
+                ->lockForUpdate()
+                ->get();
+
+            Booking::query()
+                ->whereKey($bookings->modelKeys())
+                ->update(['status' => BookingStatus::Cancelled]);
+
+            foreach ($bookings as $booking) {
+                $booking->status = BookingStatus::Cancelled;
+
+                BookingCancelled::dispatch($booking);
+            }
 
             return $lockedEvent;
         }, 3);
