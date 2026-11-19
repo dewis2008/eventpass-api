@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Services;
 
+use App\Enums\BookingStatus;
 use App\Models\Event;
 use App\Models\TicketType;
 use App\Models\User;
@@ -87,7 +88,7 @@ class BookingConfirmationQueueTest extends TestCase
 
             $this->assertDatabaseHas('bookings', [
                 'id' => $booking->id,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed->value,
             ]);
         } finally {
             if (DB::transactionLevel() > 0) {

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Enums\BookingStatus;
 use App\Enums\EventStatus;
 use App\Models\Booking;
 use App\Models\Event;
@@ -108,23 +109,23 @@ class EventCancellationTest extends TestCase
         $firstBooking = Booking::factory()
             ->create([
                 'ticket_type_id' => $ticketType->id,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed,
             ]);
         $secondBooking = Booking::factory()
             ->create([
                 'ticket_type_id' => $ticketType->id,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed,
             ]);
         Sanctum::actingAs($owner);
         $response = $this->patchJson("api/events/{$event->id}/cancel");
         $response->assertOk();
         $this->assertDatabaseHas('bookings', [
             'id' => $firstBooking->id,
-            'status' => 'cancelled',
+            'status' => BookingStatus::Cancelled->value,
         ]);
         $this->assertDatabaseHas('bookings', [
             'id' => $secondBooking->id,
-            'status' => 'cancelled',
+            'status' => BookingStatus::Cancelled->value,
         ]);
         $this->assertDatabaseHas('events', [
             'id' => $event->id,
@@ -164,23 +165,23 @@ class EventCancellationTest extends TestCase
         $firstBooking = Booking::factory()
             ->create([
                 'ticket_type_id' => $firstTicketType->id,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed,
             ]);
         $secondBooking = Booking::factory()
             ->create([
                 'ticket_type_id' => $firstTicketType->id,
-                'status' => 'cancelled',
+                'status' => BookingStatus::Cancelled,
                 'updated_at' => '2020-01-01 00:00:00',
             ]);
         $thirdBooking = Booking::factory()
             ->create([
                 'ticket_type_id' => $secondTicketType->id,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed,
             ]);
         $fourthBooking = Booking::factory()
             ->create([
                 'ticket_type_id' => $thirdTicketType->id,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed,
             ]);
 
         Sanctum::actingAs($owner);
@@ -193,20 +194,20 @@ class EventCancellationTest extends TestCase
         ]);
         $this->assertDatabaseHas('bookings', [
             'id' => $firstBooking->id,
-            'status' => 'cancelled',
+            'status' => BookingStatus::Cancelled->value,
         ]);
         $this->assertDatabaseHas('bookings', [
             'id' => $secondBooking->id,
-            'status' => 'cancelled',
+            'status' => BookingStatus::Cancelled->value,
             'updated_at' => '2020-01-01 00:00:00',
         ]);
         $this->assertDatabaseHas('bookings', [
             'id' => $thirdBooking->id,
-            'status' => 'cancelled',
+            'status' => BookingStatus::Cancelled->value,
         ]);
         $this->assertDatabaseHas('bookings', [
             'id' => $fourthBooking->id,
-            'status' => 'confirmed',
+            'status' => BookingStatus::Confirmed->value,
         ]);
         $this->assertDatabaseHas('events', [
             'id' => $secondEvent->id,

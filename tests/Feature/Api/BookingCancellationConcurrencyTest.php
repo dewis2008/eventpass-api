@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Enums\BookingStatus;
 use App\Enums\EventStatus;
 use App\Models\Event;
 use App\Models\TicketType;
@@ -98,7 +99,7 @@ class BookingCancellationConcurrencyTest extends TestCase
             $this->assertSame('200', $process->getOutput());
             $this->assertDatabaseHas('events', ['id' => $event->id, 'status' => EventStatus::Cancelled->value]);
             $this->assertDatabaseHas('bookings',
-                ['ticket_type_id' => $ticketType->id, 'quantity' => 2, 'status' => 'cancelled']);
+                ['ticket_type_id' => $ticketType->id, 'quantity' => 2, 'status' => BookingStatus::Cancelled->value]);
         } finally {
             $process->stop();
             if (file_exists($marker)) {

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Commands;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\BookingIdempotencyKey;
 use App\Models\User;
@@ -21,7 +22,7 @@ class PruneBookingIdempotencyKeysTest extends TestCase
         $booking = Booking::factory()
             ->create([
                 'user_id' => $user->id,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed,
             ]);
 
         $keyRecord = BookingIdempotencyKey::query()
@@ -48,7 +49,7 @@ class PruneBookingIdempotencyKeysTest extends TestCase
         $this->assertDatabaseHas('bookings', [
             'id' => $booking->id,
             'user_id' => $user->id,
-            'status' => 'confirmed',
+            'status' => BookingStatus::Confirmed->value,
         ]);
 
     }
@@ -61,7 +62,7 @@ class PruneBookingIdempotencyKeysTest extends TestCase
         $booking = Booking::factory()
             ->create([
                 'user_id' => $user->id,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed,
             ]);
 
         $keyRecord = BookingIdempotencyKey::query()
@@ -91,7 +92,7 @@ class PruneBookingIdempotencyKeysTest extends TestCase
         $this->assertDatabaseHas('bookings', [
             'id' => $booking->id,
             'user_id' => $user->id,
-            'status' => 'confirmed',
+            'status' => BookingStatus::Confirmed->value,
         ]);
 
     }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Listeners;
 
+use App\Enums\BookingStatus;
 use App\Events\BookingCreated;
 use App\Listeners\SendBookingConfirmation;
 use App\Mail\BookingConfirmationMail;
@@ -27,7 +28,7 @@ class SendBookingConfirmationTest extends TestCase
                 'customer_email' => $user->email,
                 'quantity' => 2,
                 'unit_price_cents' => 8000,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed,
             ]);
 
         Mail::fake();
@@ -55,7 +56,7 @@ class SendBookingConfirmationTest extends TestCase
             ->create([
                 'quantity' => 2,
                 'unit_price_cents' => 8000,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed,
             ]);
 
         $mail = new BookingConfirmationMail($booking);
@@ -65,14 +66,14 @@ class SendBookingConfirmationTest extends TestCase
         $mail->assertSeeInHtml('Booking ID: '.$booking->id);
         $mail->assertSeeInHtml('Quantity: 2');
         $mail->assertSeeInHtml('Price per ticket: 80.00 EUR');
-        $mail->assertSeeInHtml('Status: confirmed');
+        $mail->assertSeeInHtml('Status: '.BookingStatus::Confirmed->value);
     }
 
     public function test_listener_does_not_send_confirmation_for_cancelled_booking(): void
     {
         $booking = Booking::factory()
             ->create([
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed,
             ]);
 
         $event = new BookingCreated($booking);
@@ -80,7 +81,7 @@ class SendBookingConfirmationTest extends TestCase
         DB::table('bookings')
             ->where('id', $booking->id)
             ->update([
-                'status' => 'cancelled',
+                'status' => BookingStatus::Cancelled->value,
             ]);
 
         Mail::fake();

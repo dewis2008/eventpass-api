@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Event;
 use App\Models\TicketType;
@@ -34,7 +35,7 @@ class BookingAuthorizationTest extends TestCase
                 [
                     'user_id' => $owner->id,
                     'ticket_type_id' => $ticketType->id,
-                    'status' => 'confirmed',
+                    'status' => BookingStatus::Confirmed,
                 ]
             );
 
@@ -48,7 +49,7 @@ class BookingAuthorizationTest extends TestCase
         $this->assertDatabaseHas('bookings', [
             'id' => $booking->id,
             'user_id' => $owner->id,
-            'status' => 'confirmed',
+            'status' => BookingStatus::Confirmed->value,
         ]);
     }
 
@@ -67,7 +68,7 @@ class BookingAuthorizationTest extends TestCase
             ->create([
                 'user_id' => $user->id,
                 'ticket_type_id' => $ticketType->id,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed,
             ]);
 
         Sanctum::actingAs($user);
@@ -78,7 +79,7 @@ class BookingAuthorizationTest extends TestCase
 
         $this->assertDatabaseHas('bookings', [
             'id' => $booking->id,
-            'status' => 'cancelled',
+            'status' => BookingStatus::Cancelled->value,
         ]);
     }
 
@@ -96,7 +97,7 @@ class BookingAuthorizationTest extends TestCase
             ->create([
                 'user_id' => $user->id,
                 'ticket_type_id' => $ticketType->id,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed,
             ]);
 
         Sanctum::actingAs($user);
@@ -108,7 +109,7 @@ class BookingAuthorizationTest extends TestCase
 
         $this->assertDatabaseHas('bookings', [
             'id' => $booking->id,
-            'status' => 'cancelled',
+            'status' => BookingStatus::Cancelled->value,
         ]);
     }
 
@@ -134,7 +135,7 @@ class BookingAuthorizationTest extends TestCase
             ->create([
                 'user_id' => $owner->id,
                 'ticket_type_id' => $ticketType->id,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed,
             ]);
 
         Sanctum::actingAs($owner);
@@ -143,7 +144,7 @@ class BookingAuthorizationTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('booking.id', $booking->id)
-            ->assertJsonPath('booking.status', 'confirmed');
+            ->assertJsonPath('booking.status', BookingStatus::Confirmed->value);
     }
 
     public function test_other_user_cannot_view_other_user_booking(): void
@@ -171,7 +172,7 @@ class BookingAuthorizationTest extends TestCase
             ->create([
                 'user_id' => $owner->id,
                 'ticket_type_id' => $ticketType->id,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed,
             ]);
 
         Sanctum::actingAs($otherUser);
@@ -202,7 +203,7 @@ class BookingAuthorizationTest extends TestCase
             ->create([
                 'user_id' => $owner->id,
                 'ticket_type_id' => $ticketType->id,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed,
             ]);
 
         $response = $this->getJson("/api/bookings/{$booking->id}");
@@ -234,7 +235,7 @@ class BookingAuthorizationTest extends TestCase
             ->create([
                 'user_id' => $customer->id,
                 'ticket_type_id' => $ticketType->id,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed,
             ]);
 
         Sanctum::actingAs($organizer);

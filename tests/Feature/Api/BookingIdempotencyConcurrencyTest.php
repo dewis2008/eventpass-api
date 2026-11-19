@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Enums\BookingStatus;
 use App\Enums\EventStatus;
 use App\Models\Event;
 use App\Models\TicketType;
@@ -259,7 +260,7 @@ class BookingIdempotencyConcurrencyTest extends TestCase
                 'user_id' => $customer->id,
                 'ticket_type_id' => $ticketType->id,
                 'quantity' => 2,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed->value,
             ]);
         } finally {
             try {

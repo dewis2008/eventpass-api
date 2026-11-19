@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Enums\BookingStatus;
 use App\Enums\EventStatus;
 use App\Models\Booking;
 use App\Models\Event;
@@ -41,7 +42,7 @@ class BookingResourceTest extends TestCase
         $response->assertCreated();
 
         $response->assertJsonPath('booking.quantity', 2)
-            ->assertJsonPath('booking.status', 'confirmed')
+            ->assertJsonPath('booking.status', BookingStatus::Confirmed->value)
             ->assertJsonPath('booking.unit_price_cents', 5000);
 
         $response->assertJsonPath(
@@ -60,7 +61,7 @@ class BookingResourceTest extends TestCase
             'user_id' => $customer->id,
             'quantity' => 2,
             'unit_price_cents' => 5000,
-            'status' => 'confirmed',
+            'status' => BookingStatus::Confirmed->value,
         ]);
 
     }
@@ -73,7 +74,7 @@ class BookingResourceTest extends TestCase
         $booking = Booking::factory()
             ->create([
                 'user_id' => $user->id,
-                'status' => 'confirmed',
+                'status' => BookingStatus::Confirmed,
             ]);
 
         Sanctum::actingAs($user);
@@ -84,7 +85,7 @@ class BookingResourceTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('booking.id', $booking->id)
-            ->assertJsonPath('booking.status', 'cancelled')
+            ->assertJsonPath('booking.status', BookingStatus::Cancelled->value)
             ->assertJsonPath('booking.customer_email', $booking->customer_email)
             ->assertJsonMissingPath('booking.user_id')
             ->assertJsonMissingPath('booking.created_at');
@@ -98,7 +99,7 @@ class BookingResourceTest extends TestCase
         $booking = Booking::factory()
             ->create([
                 'user_id' => $user->id,
-                'status' => 'cancelled',
+                'status' => BookingStatus::Cancelled,
             ]);
 
         Sanctum::actingAs($user);
@@ -111,7 +112,7 @@ class BookingResourceTest extends TestCase
 
         $this->assertDatabaseHas('bookings', [
             'id' => $booking->id,
-            'status' => 'cancelled',
+            'status' => BookingStatus::Cancelled->value,
         ]);
     }
 }
