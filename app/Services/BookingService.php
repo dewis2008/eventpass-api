@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\EventStatus;
+use App\Events\BookingCreated;
 use App\Exceptions\EventNotAvailableForBookingException;
 use App\Models\Booking;
 use App\Models\Event;
@@ -49,6 +50,8 @@ class BookingService
             $booking->user()
                 ->associate($user);
             $booking->save();
+
+            BookingCreated::dispatch($booking);
 
             return $booking;
 
