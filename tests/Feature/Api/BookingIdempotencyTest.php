@@ -3,12 +3,14 @@
 namespace Tests\Feature\Api;
 
 use App\Enums\EventStatus;
+use App\Events\BookingCreated;
 use App\Models\BookingIdempotencyKey;
 use App\Models\Event;
 use App\Models\TicketType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event as EventFacade;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -369,5 +371,38 @@ class BookingIdempotencyTest extends TestCase
             'key' => 'shared-key-123',
             'booking_id' => $firstBookingId,
         ]);
+    }
+
+    public function test_repeated_request_dispatches_booking_created_event_only_once(): void
+    {
+        $user = User::factory()
+            ->create();
+
+        $ticketType = $this->createPublishedTicketType();
+
+        Sanctum::actingAs($user);
+
+        $url = "/api/ticket-types/{$ticketType->id}/bookings";
+
+        $data = [
+            'customer_email' => $user->email,
+            'quantity' => 2,
+        ];
+
+        $headers = [
+            'Idempotency-Key' => 'test-after-cancellation-123',
+        ];
+
+        EventFacade::fake([BookingCreated::class]);
+
+        $first = $this->postJson($url, $data, $headers);
+
+        $second = $this->postJson($url, $data, $headers);
+
+        $first->assertCreated();
+
+        $second->assertCreated();
+
+        EventFacade::assertDispatchedTimes(BookingCreated::class, 1);
     }
 }
