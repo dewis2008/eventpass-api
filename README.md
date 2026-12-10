@@ -1,69 +1,68 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# EventPass API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+EventPass is a Laravel 13 JSON API for managing events and booking tickets. Event owners can create and publish events, allocate ticket inventory, and cancel events. Attendees can browse events, book available tickets, and manage their own bookings.
 
-## About Laravel
+## Run locally
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and
-creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in
-many web projects, such as:
+You need PHP 8.5.12 or later in the 8.x series, Composer, and the `pdo_sqlite` extension for the default local database.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache)
-  storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all
-modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including
-Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you
-will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub
-Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Run these commands from a fresh checkout.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best
-practices.
+The API is available at `http://localhost:8000/api`. Try `curl http://localhost:8000/api/events` to list events.
 
-## Contributing
+## API routes
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in
-the [Laravel documentation](https://laravel.com/docs/contributions).
+Send `Accept: application/json` with requests and `Content-Type: application/json` when sending a JSON body. Register with `POST /api/register`, then log in with `POST /api/login`. Pass the returned `token` as `Authorization: Bearer <token>` on routes that require authentication.
 
-## Code of Conduct
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/register` | Public | Register with `name`, `email`, `password`, and `password_confirmation` |
+| `POST` | `/api/login` | Public | Get a Sanctum token with `email` and `password` |
+| `GET` | `/api/me`, `/api/user` | Authenticated | Get the current user |
+| `GET` | `/api/events` | Public | List events |
+| `GET` | `/api/events/{event}` | Public | Get an event |
+| `POST` | `/api/events` | Authenticated | Create a draft with `title`, a future `starts_at`, `capacity`, and an optional `description` |
+| `PUT`, `PATCH` | `/api/events/{event}` | Event owner | Update an event |
+| `DELETE` | `/api/events/{event}` | Event owner | Delete an event |
+| `POST` | `/api/events/{event}/ticket-types` | Event owner | Add a ticket type with `name`, `price_cents`, and `quantity` |
+| `PATCH` | `/api/events/{event}/publish` | Event owner | Publish a draft event |
+| `PATCH` | `/api/events/{event}/cancel` | Event owner | Cancel an event and its confirmed bookings |
+| `POST` | `/api/ticket-types/{ticketType}/bookings` | Authenticated | Book tickets with `customer_email` and `quantity` |
+| `GET` | `/api/bookings/{booking}` | Booking owner | Get a booking |
+| `PATCH` | `/api/bookings/{booking}/cancel` | Booking owner | Cancel a booking and release its tickets |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by
-the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Booking tickets
 
-## Security Vulnerabilities
+Create an event, add a ticket type within the event's capacity, and publish the event before booking. Replace `1` with the ID returned when you create the ticket type, and set `TOKEN` to your login token.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell
-via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+curl -X POST http://localhost:8000/api/ticket-types/1/bookings \
+  -H 'Accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Idempotency-Key: booking-example-1' \
+  -d '{"customer_email":"attendee@example.com","quantity":2}'
+```
 
-## License
+Use a new `Idempotency-Key` for each intended booking. While the key is stored, retrying with the same user, ticket type, and request data returns the existing booking with `201 Created`. Reusing the key with a different ticket type or request data returns `409 Conflict`. The daily `idempotency:prune` command deletes completed keys whose last update was more than 24 hours ago. Run `php artisan schedule:work` locally to process scheduled commands.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Booking emails
+
+The API queues booking confirmation and cancellation emails after the database transaction commits. Run `php artisan queue:work` in a separate terminal to process them. The default `MAIL_MAILER=log` writes email content to the application log. Configure your mail transport in `.env` to send email.
+
+## Tests
+
+Create a dedicated MySQL database named `eventpass_test`, make sure PHP has `pdo_mysql`, and configure the connection in `.env.testing`. Use a database reserved for tests because the suite recreates its schema. Run the suite without `--parallel` to include the concurrency tests.
+
+```bash
+composer test
+```
